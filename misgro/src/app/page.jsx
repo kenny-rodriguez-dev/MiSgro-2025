@@ -21,9 +21,9 @@ export default function HomePage() {
           alt="Hero"
           className="w-full h-full object-cover opacity-80"
         />
-        <div className="absolute inset-0 bg-black bg-opacity-40 flex flex-col items-center justify-center text-center p-4">
+        <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-center p-4">
           <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-4">
-            Bienvenido a Mi E-commerce
+            Bienvenido a MiSgro
           </h1>
           <p className="text-white text-lg mb-6 max-w-xl">
             Descubre nuestros productos con grandes descuentos
@@ -42,7 +42,7 @@ export default function HomePage() {
         {images.map((img, index) => (
           <div
             key={index}
-            className="bg-white shadow-md rounded-md overflow-hidden transform hover:scale-105 transition"
+            className="bg-white text-gray-800 shadow-md rounded-md overflow-hidden transform hover:scale-105 transition"
           >
             <img
               src={img}
@@ -60,13 +60,13 @@ export default function HomePage() {
       </div>
 
       {/* CTA */}
-      <div className="mt-10 bg-secondary rounded p-6 text-center shadow-md">
+      <div className="mt-10 bg-white text-gray-800 rounded p-6 text-center shadow-md">
         {!user ? (
           <>
             <h2 className="text-2xl font-semibold mb-3">
               ¡Únete a nuestra comunidad!
             </h2>
-            <div className="space-x-4">
+            <div className="flex flex-wrap justify-center gap-4">
               <Link href="/login" className="btn-primary">
                 Inicia Sesión
               </Link>

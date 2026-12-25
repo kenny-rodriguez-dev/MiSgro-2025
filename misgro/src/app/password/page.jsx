@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
+import API from "../../services/api"; // Usa la dirección de la API configurada, tanto en tu PC como en Azure
 
 /* MUI */
 import {
@@ -45,7 +45,7 @@ export default function PasswordPage() {
     e.preventDefault();
     openSnack("Enviando código...", "info");
     try {
-      await axios.post("https://localhost:7223/api/auth/sendresetcode", { email });
+      await API.post("/auth/sendresetcode", { email });
       openSnack("Código enviado. Revisa tu correo.", "success");
       setStage(2);
     } catch (err) {
@@ -64,7 +64,7 @@ export default function PasswordPage() {
     e.preventDefault();
     openSnack("Verificando código...", "info");
     try {
-      await axios.post("https://localhost:7223/api/auth/verifyresetcode", { email, code });
+      await API.post("/auth/verifyresetcode", { email, code });
       openSnack("Código válido. Ahora ingresa tu nueva contraseña.", "success");
       setStage(3);
     } catch (err) {
@@ -90,8 +90,9 @@ export default function PasswordPage() {
     }
     openSnack("Cambiando contraseña...", "info");
     try {
-      await axios.post("https://localhost:7223/api/auth/setlocalpassword", {
+      await API.post("/auth/setlocalpassword", {
         email,
+        code, // El código se vuelve a comprobar en la API antes de cambiar la contraseña
         newPassword: password1,
       });
       openSnack("¡Contraseña cambiada con éxito!", "success");

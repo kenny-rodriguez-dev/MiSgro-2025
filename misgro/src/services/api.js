@@ -50,4 +50,14 @@ API.interceptors.response.use(
   }
 );
 
+// Dirección de la API sin el "/api" del final. Ahí viven las imágenes (por ejemplo https://localhost:7223/images/...)
+const origenApi = baseURL.replace(/\/api\/?$/, "");
+
+// Recibe la imagen de un producto y devuelve la dirección completa para mostrarla
+export function urlImagen(imagen) {
+  if (!imagen) return "/no-image.png"; // Sin imagen: muestra el dibujo de "sin imagen"
+  if (imagen.startsWith("http")) return imagen; // Ya es una dirección completa
+  return `${origenApi}${imagen}`; // Es una imagen guardada en la API
+}
+
 export default API;

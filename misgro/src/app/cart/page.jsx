@@ -3,7 +3,7 @@ import { useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CartContext } from "../../context/CartContext";
 import { AuthContext } from "../../context/AuthContext";
-import API from "../../services/api";
+import API, { urlImagen } from "../../services/api";
 
 /* MUI (usado para componentes base, el estilo principal es con Tailwind) */
 import {
@@ -217,7 +217,7 @@ export default function CartPage() {
                                                     const finalPrice = item.price - (item.price * ((item.discountPercent || 0) / 100)) - (item.price * (globalDiscountPercent / 100));
                                                     return (
                                                         <TableRow key={item.id} hover>
-                                                            <TableCell><div className="flex items-center gap-4"><img src={item.imageUrl?.startsWith("http") ? item.imageUrl : `http://localhost:5009${item.imageUrl}`} alt={item.name} className="w-16 h-16 object-cover rounded-md" /><div><Typography className="font-semibold">{item.name}</Typography><Typography variant="body2" color="text.secondary">Stock: {item.stock}</Typography></div></div></TableCell>
+                                                            <TableCell><div className="flex items-center gap-4"><img src={urlImagen(item.imageUrl)} alt={item.name} className="w-16 h-16 object-cover rounded-md" /><div><Typography className="font-semibold">{item.name}</Typography><Typography variant="body2" color="text.secondary">Stock: {item.stock}</Typography></div></div></TableCell>
                                                             <TableCell align="center"><Typography sx={{ color: milagroGreen }} className="font-semibold">${finalPrice.toFixed(2)}</Typography></TableCell>
                                                             <TableCell align="center"><div className="flex items-center justify-center"><IconButton size="small" sx={{color: milagroGreen, '&:hover': {color: milagroRed}}} onClick={() => handleDecrement(item)}><RemoveCircle /></IconButton><span className="mx-2 font-medium w-8 text-center">{item.quantity}</span><IconButton size="small" sx={{color: milagroGreen, '&:hover': {color: milagroRed}}} onClick={() => handleIncrement(item)}><AddCircle /></IconButton></div></TableCell>
                                                             <TableCell align="center"><Typography className="font-semibold">${(finalPrice * item.quantity).toFixed(2)}</Typography></TableCell>
@@ -235,7 +235,7 @@ export default function CartPage() {
                                                 <div key={item.id} className="py-6 px-2 text-center">
                                                     <Typography className="font-semibold text-lg mb-3">{item.name}</Typography>
                                                     <div className="flex justify-center mb-4">
-                                                        <img src={item.imageUrl?.startsWith("http") ? item.imageUrl : `http://localhost:5009${item.imageUrl}`} alt={item.name} className="w-32 h-32 object-cover rounded-lg shadow-md" />
+                                                        <img src={urlImagen(item.imageUrl)} alt={item.name} className="w-32 h-32 object-cover rounded-lg shadow-md" />
                                                     </div>
                                                     <dl className="mt-4 space-y-3 text-sm max-w-sm mx-auto">
                                                         <div className="flex justify-between items-center"><dt className="text-gray-600">Precio:</dt><dd className="font-medium" style={{color: milagroGreen}}>${finalPrice.toFixed(2)}</dd></div>

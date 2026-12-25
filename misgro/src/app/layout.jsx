@@ -8,7 +8,7 @@ import ClientLayoutWrapper from "../components/ClientLayoutWrapper";
 
 // La metadata se mantiene aquí, ya que este es un Componente de Servidor.
 export const metadata = {
-  title: "Mi E-commerce",
+  title: "MiSgro",
   description: "Tienda Online con Next.js y .NET",
 };
 

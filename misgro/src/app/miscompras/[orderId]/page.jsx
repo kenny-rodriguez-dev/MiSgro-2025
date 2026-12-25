@@ -2,7 +2,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../../context/AuthContext";
-import API from "../../../services/api";
+import API, { urlImagen } from "../../../services/api";
 /* MUI */
 import {
   Card,
@@ -229,7 +229,7 @@ export default function MisComprasDetailPage() {
                   <tbody>
                     {items.map((it) => {
                       let finalImg = it.imageUrl || "";
-                      if (finalImg && !finalImg.startsWith("http")) { finalImg = "http://localhost:5009" + finalImg; }
+                      if (finalImg) { finalImg = urlImagen(finalImg); }
                       const lineSubtotal = it.price * it.quantity;
                       return (
                         <tr key={it.id}>
@@ -255,7 +255,7 @@ export default function MisComprasDetailPage() {
                 <div className="space-y-4">
                   {items.map((it) => {
                     let finalImg = it.imageUrl || "";
-                    if (finalImg && !finalImg.startsWith("http")) { finalImg = "http://localhost:5009" + finalImg; }
+                    if (finalImg) { finalImg = urlImagen(finalImg); }
                     const lineSubtotal = it.price * it.quantity;
                     return (
                       <div key={it.id} className="flex items-start gap-4 p-2 border rounded bg-gray-50">

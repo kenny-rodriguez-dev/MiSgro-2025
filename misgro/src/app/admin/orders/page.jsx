@@ -406,7 +406,7 @@ export default function OrdersAdminPage() {
       </Card>
       {/* Modal Enviar */}
       {showSendModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-4 rounded shadow-md w-80">
             <Typography variant="h6" className="mb-2 font-bold">
               Enviar Pedido #{sendOrderId}
@@ -441,7 +441,7 @@ export default function OrdersAdminPage() {
       )}
       {/* Modal Cancelar */}
       {showCancelModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-4 rounded shadow-md w-80">
             <Typography variant="h6" className="mb-2 font-bold">
               Cancelar Pedido #{cancelOrderId}

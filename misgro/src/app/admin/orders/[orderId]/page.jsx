@@ -2,7 +2,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../../../context/AuthContext";
-import API from "../../../../services/api";
+import API, { urlImagen } from "../../../../services/api";
 /* MUI */
 import {
   Card,
@@ -203,7 +203,7 @@ export default function OrderDetailPage() {
                   <tbody>
                     {items.map((item) => {
                       let finalImg = item.imageUrl || "";
-                      if (finalImg && !finalImg.startsWith("http")) { finalImg = "http://localhost:5009" + finalImg; }
+                      if (finalImg) { finalImg = urlImagen(finalImg); }
                       const lineSubtotal = item.price * item.quantity;
                       return (
                         <tr key={item.id}>
@@ -229,7 +229,7 @@ export default function OrderDetailPage() {
                 <div className="space-y-4">
                   {items.map((item) => {
                     let finalImg = item.imageUrl || "";
-                    if (finalImg && !finalImg.startsWith("http")) { finalImg = "http://localhost:5009" + finalImg; }
+                    if (finalImg) { finalImg = urlImagen(finalImg); }
                     const lineSubtotal = item.price * item.quantity;
                     return (
                       <div key={item.id} className="flex items-start gap-4 p-2 border rounded bg-gray-50">

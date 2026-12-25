@@ -5,7 +5,7 @@ import { WishlistContext } from "../../context/WishlistContext";
 import { CartContext } from "../../context/CartContext";
 import { AuthContext } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
-import API from "../../services/api";
+import API, { urlImagen } from "../../services/api";
 
 /* MUI */
 import {
@@ -136,11 +136,7 @@ export default function WishlistPage() {
                   <CardContent className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                       <img
-                        src={
-                          item.imageUrl?.startsWith("http")
-                            ? item.imageUrl
-                            : `http://localhost:5009${item.imageUrl}`
-                        }
+                        src={urlImagen(item.imageUrl)}
                         alt={item.name}
                         className="w-20 h-20 object-cover rounded"
                       />

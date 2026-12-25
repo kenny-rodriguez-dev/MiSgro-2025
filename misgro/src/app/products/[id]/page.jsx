@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useContext } from "react";
 import { useParams, useRouter } from "next/navigation";
-import API from "../../../services/api";
+import API, { urlImagen } from "../../../services/api";
 import { CartContext } from "../../../context/CartContext";
 import { WishlistContext } from "../../../context/WishlistContext";
 import {
@@ -18,15 +18,8 @@ import {
 import Breadcrumb from "../../../components/Breadcrumb";
 import { AuthContext } from "../../../context/AuthContext";
 
-/**
- * Retorna la URL final para una imagen,
- * ya sea absoluta o relativa al server local (http://localhost:5009...).
- */
-const getImageUrl = (img) => {
-  if (!img) return "";
-  if (img.startsWith("http")) return img;
-  return `http://localhost:5009${img}`;
-};
+// Devuelve la dirección completa de una imagen del producto
+const getImageUrl = (img) => urlImagen(img);
 
 export default function ProductDetailPage() {
   const { id } = useParams();

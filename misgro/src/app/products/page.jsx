@@ -2,7 +2,7 @@
 import { useState, useEffect, useContext, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import API from "../../services/api";
+import API, { urlImagen } from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { CartContext } from "../../context/CartContext";
 import { WishlistContext } from "../../context/WishlistContext";
@@ -246,12 +246,7 @@ export default function ProductsPage() {
           const inWish = isInWishlist(product.id);
           const outOfStock = product.stock <= 0;
           const isBtnDisabled = disabledSet.has(product.id) || inCart || outOfStock;
-          const baseUrl = "http://localhost:5009";
-          const imageUrl = product.imageUrl?.startsWith("http")
-            ? product.imageUrl
-            : product.imageUrl
-            ? baseUrl + product.imageUrl
-            : "/no-image.png";
+          const imageUrl = urlImagen(product.imageUrl);
 
           return (
             // --- Tarjeta de producto responsiva ---

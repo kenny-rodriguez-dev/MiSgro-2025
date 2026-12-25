@@ -48,6 +48,14 @@ const GoogleColorIcon = (props) => (
   </svg>
 );
 
+// Cuentas de prueba para que cualquiera pueda recorrer la tienda con un clic. La API las crea sola al arrancar
+const CLAVE_DEMO = "Demo2026!";
+const CUENTAS_DEMO = [
+  { rol: "Cliente", email: "cliente@misgro.test" },
+  { rol: "Supervisor", email: "supervisor@misgro.test" },
+  { rol: "Admin", email: "admin@misgro.test" },
+];
+
 const milagroGreen = "#009246";
 const milagroRed = "#ED1C24";
 
@@ -84,6 +92,7 @@ export default function LoginPage() {
   const { setUser } = useContext(AuthContext);
   const [form, setForm] = useState({ email: "", password: "" });
   const [errorMsg, setErrorMsg] = useState("");
+  const [entrando, setEntrando] = useState(false);
   const socialLoginWindowRef = useRef(null);
   const FRONTEND_URL =
     process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000";
@@ -102,14 +111,18 @@ export default function LoginPage() {
 
   const disableCopyPaste = (e) => e.preventDefault();
 
-  const handleSubmit = async (e) => {
+  // El formulario usa lo que escribió la persona
+  const handleSubmit = (e) => {
     e.preventDefault();
+    iniciarSesion(form.email, form.password);
+  };
+
+  // Envía el correo y la contraseña a la API; la usan el formulario y los botones de prueba
+  const iniciarSesion = async (email, password) => {
     setErrorMsg("");
+    setEntrando(true); // Bloquea los botones mientras responde la API
     try {
-      const res = await API.post("/auth/login", {
-        email: form.email,
-        password: form.password,
-      });
+      const res = await API.post("/auth/login", { email, password });
       if (res.data && res.data.success) {
         localStorage.setItem("token", res.data.token);
         localStorage.setItem("userData", JSON.stringify(res.data.userData));
@@ -134,6 +147,7 @@ export default function LoginPage() {
       }
       setErrorMsg(message);
     }
+    setEntrando(false);
   };
 
   useEffect(() => {
@@ -276,6 +290,48 @@ export default function LoginPage() {
               {errorMsg}
             </Alert>
           )}
+          {/* Acceso rápido con las cuentas de prueba */}
+          <Box
+            sx={{
+              mb: 3,
+              p: 2,
+              borderRadius: "8px",
+              border: "1px solid #cfe8d9",
+              backgroundColor: "#f1faf5",
+            }}
+          >
+            <Typography variant="body2" sx={{ color: "#1f2937", mb: 1.5 }}>
+              <strong>¿Solo quieres probar la tienda?</strong> Entra con una cuenta de prueba:
+            </Typography>
+            <Box sx={{ display: "flex", gap: 1 }}>
+              {CUENTAS_DEMO.map((cuenta) => (
+                <Button
+                  key={cuenta.rol}
+                  size="small"
+                  variant="outlined"
+                  disabled={entrando}
+                  onClick={() => iniciarSesion(cuenta.email, CLAVE_DEMO)}
+                  sx={{
+                    flex: "1 1 auto",
+                    minWidth: 0,
+                    textTransform: "none",
+                    fontWeight: 600,
+                    color: milagroGreen,
+                    borderColor: milagroGreen,
+                    backgroundColor: "#ffffff",
+                    "&:hover": { borderColor: milagroRed, color: milagroRed },
+                  }}
+                >
+                  {cuenta.rol}
+                </Button>
+              ))}
+            </Box>
+            {entrando && (
+              <Typography variant="caption" sx={{ display: "block", mt: 1, color: "#4b5563" }}>
+                Entrando… La primera vez puede tardar hasta un minuto, porque el servidor gratuito se está encendiendo.
+              </Typography>
+            )}
+          </Box>
           <Box
             component="form"
             onSubmit={handleSubmit}

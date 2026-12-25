@@ -29,3 +29,31 @@
     background-image: repeating-radial-gradient(circle, rgba(255, 255, 255, 0.15) 0, rgba(255, 255, 255, 0.15) 2px, transparent 2px, transparent 40px) !important;
   }
 }
+
+/* Botones de la portada: verde para la acción principal y borde verde para la secundaria */
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    display: inline-block;
+    padding: 0.625rem 1.5rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+  }
+  .btn-primary {
+    background-color: #009246;
+    border: 2px solid #009246;
+    color: #ffffff;
+  }
+  .btn-secondary {
+    background-color: transparent;
+    border: 2px solid #009246;
+    color: #009246;
+  }
+  .btn-primary:hover,
+  .btn-secondary:hover {
+    background-color: #ed1c24;
+    border-color: #ed1c24;
+    color: #ffffff;
+  }
+}

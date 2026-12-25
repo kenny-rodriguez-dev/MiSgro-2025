@@ -1,7 +1,7 @@
 "use client";
 import { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../../context/AuthContext";
-import API from "../../services/api";
+import API, { urlImagen } from "../../services/api";
 import {
   Card,
   CardContent,
@@ -857,8 +857,7 @@ export default function AdminPage() {
               <TableBody>
                 {paginatedProducts.map((p) => {
                   const displayDiscount = globalDiscount > 0 ? `${globalDiscount}% (Global)` : p.isDiscountActive ? `${p.discountPercent}%` : "0%";
-                  const baseUrl = "http://localhost:5009";
-                  const finalImgUrl = p.imageUrl ? p.imageUrl.startsWith("http") ? p.imageUrl : baseUrl + p.imageUrl : "";
+                  const finalImgUrl = p.imageUrl ? urlImagen(p.imageUrl) : "";
                   return (
                     <TableRow key={p.id}>
                       <TableCell>{p.id}</TableCell>
@@ -894,8 +893,7 @@ export default function AdminPage() {
           <div className="block md:hidden space-y-4">
             {paginatedProducts.map((p) => {
               const displayDiscount = globalDiscount > 0 ? `${globalDiscount}% (Global)` : p.isDiscountActive ? `${p.discountPercent}%` : "0%";
-              const baseUrl = "http://localhost:5009";
-              const finalImgUrl = p.imageUrl ? p.imageUrl.startsWith("http") ? p.imageUrl : baseUrl + p.imageUrl : "";
+              const finalImgUrl = p.imageUrl ? urlImagen(p.imageUrl) : "";
               return (
                 <div key={p.id} className="p-4 border rounded-lg bg-gray-50 shadow-sm">
                   <div className="flex gap-4">

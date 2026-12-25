@@ -4,6 +4,7 @@ import { useContext } from "react";
 import Link from "next/link";
 import { CartContext } from "../context/CartContext";
 import { WishlistContext } from "../context/WishlistContext";
+import { urlImagen } from "../services/api";
 
 import { Card, CardContent, CardMedia, Typography, Button } from "@mui/material";
 
@@ -32,12 +33,8 @@ export default function ProductCard({ product }) {
     }
   };
 
-  const getImageSrc = () => {
-    if (!product.imageUrl) return "";
-    return product.imageUrl.startsWith("http")
-      ? product.imageUrl
-      : `http://localhost:5009${product.imageUrl}`;
-  };
+  // Dirección completa de la imagen (o el dibujo de "sin imagen")
+  const getImageSrc = () => urlImagen(product.imageUrl);
 
   return (
     <Card
@@ -48,7 +45,7 @@ export default function ProductCard({ product }) {
     >
       <CardMedia
         component="img"
-        image={getImageSrc() || "/no-image.png"}
+        image={getImageSrc()}
         alt={product.name}
         sx={{
           height: 180,
