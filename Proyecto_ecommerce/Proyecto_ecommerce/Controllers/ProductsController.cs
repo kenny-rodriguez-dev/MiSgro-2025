@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
+using Proyecto_ecommerce.Services;
 using Microsoft.AspNetCore.Authorization; // Importar
 
 namespace ProyectoEcommerce.Controllers
@@ -63,6 +64,8 @@ namespace ProyectoEcommerce.Controllers
                     return BadRequest("Solo URL o archivo local, no ambas.");
                 if (string.IsNullOrEmpty(imageUrl) && files.Count == 0)
                     return BadRequest("Debe proporcionar URL o archivo local.");
+                if (files.Any(f => !ImagenesPermitidas.EsImagen(f.FileName)))
+                    return BadRequest(ImagenesPermitidas.Mensaje);
 
                 var product = new Product
                 {
@@ -152,6 +155,8 @@ namespace ProyectoEcommerce.Controllers
                     // Si tenía imagen previa y no se envía nueva, se conserva la anterior.
                     return BadRequest("Debe proporcionar una imagen si el producto no tiene una asignada.");
                 }
+                if (files.Any(f => !ImagenesPermitidas.EsImagen(f.FileName)))
+                    return BadRequest(ImagenesPermitidas.Mensaje);
 
 
                 if (files.Count > 0)
@@ -160,7 +165,7 @@ namespace ProyectoEcommerce.Controllers
                     if (file.Length > 0)
                     {
                         // Opcional: borrar imagen antigua del servidor si existe y es local
-                        if (!string.IsNullOrEmpty(existing.ImageUrl) && !existing.ImageUrl.StartsWith("http") && System.IO.File.Exists(Path.Combine(_env.WebRootPath, existing.ImageUrl.TrimStart('/'))))
+                        if (!string.IsNullOrEmpty(existing.ImageUrl) && !existing.ImageUrl.StartsWith("http") && !ImagenesPermitidas.EsDePrueba(existing.ImageUrl) && System.IO.File.Exists(Path.Combine(_env.WebRootPath, existing.ImageUrl.TrimStart('/'))))
                         {
                             System.IO.File.Delete(Path.Combine(_env.WebRootPath, existing.ImageUrl.TrimStart('/')));
                         }
@@ -208,7 +213,7 @@ namespace ProyectoEcommerce.Controllers
                 return NotFound();
 
             // Opcional: borrar imagen del servidor si es local
-            if (!string.IsNullOrEmpty(product.ImageUrl) && !product.ImageUrl.StartsWith("http"))
+            if (!string.IsNullOrEmpty(product.ImageUrl) && !product.ImageUrl.StartsWith("http") && !ImagenesPermitidas.EsDePrueba(product.ImageUrl))
             {
                 var imagePath = Path.Combine(_env.WebRootPath, product.ImageUrl.TrimStart('/'));
                 if (System.IO.File.Exists(imagePath))
@@ -232,7 +237,7 @@ namespace ProyectoEcommerce.Controllers
             if (product == null) return NotFound("Producto no encontrado.");
 
             // Opcional: borrar imagen del servidor si es local
-            if (!string.IsNullOrEmpty(product.ImageUrl) && !product.ImageUrl.StartsWith("http"))
+            if (!string.IsNullOrEmpty(product.ImageUrl) && !product.ImageUrl.StartsWith("http") && !ImagenesPermitidas.EsDePrueba(product.ImageUrl))
             {
                 var imagePath = Path.Combine(_env.WebRootPath, product.ImageUrl.TrimStart('/'));
                 if (System.IO.File.Exists(imagePath))

@@ -24,3 +24,7 @@ packages/
 # Archivos específicos de tu proyecto
 *.dll
 *.exe
+# Claves privadas: nunca subir a GitHub
+appsettings.Secrets.json
+.env
+.env.*

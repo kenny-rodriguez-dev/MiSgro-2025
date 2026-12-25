@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
+using Proyecto_ecommerce.Services;
 
 namespace Proyecto_ecommerce.Controllers
 {
@@ -20,9 +21,12 @@ namespace Proyecto_ecommerce.Controllers
 
         // GET: api/users
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<User>>> GetAll()
+        public async Task<IActionResult> GetAll()
         {
-            var users = await _context.Users.ToListAsync();
+            // Devuelve solo lo que la pantalla necesita: la contraseña cifrada nunca sale de la API
+            var users = await _context.Users
+                .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email, u.Role, u.CreatedAt })
+                .ToListAsync();
             return Ok(users);
         }
 
@@ -38,9 +42,13 @@ namespace Proyecto_ecommerce.Controllers
             if (user == null)
                 return NotFound("Usuario no encontrado.");
 
+            // Las cuentas de prueba conservan su rol para que el siguiente visitante pueda usarlas
+            if (CuentasDePrueba.EsDePrueba(user.Email))
+                return BadRequest("Esta es una cuenta de prueba compartida: su rol no se puede cambiar.");
+
             user.Role = request.NewRole;
             await _context.SaveChangesAsync();
-            return Ok(new { Message = "Rol actualizado con éxito.", User = user });
+            return Ok(new { Message = "Rol actualizado con éxito.", User = new { user.Id, user.FirstName, user.LastName, user.Email, user.Role } });
         }
     }
 

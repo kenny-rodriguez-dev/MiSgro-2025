@@ -38,30 +38,9 @@ namespace ProyectoEcommerce.Controllers
             if (existingCount >= 8)
                 return BadRequest("Límite de 8 impuestos extra alcanzado.");
 
-            var all = await _db.ExtraTaxes.OrderBy(e => e.Id).ToListAsync();
-            int nextId = 0;
-            for (int i = 1; i <= 8; i++)
-            {
-                if (!all.Any(x => x.Id == i))
-                {
-                    nextId = i;
-                    break;
-                }
-            }
-            if (nextId == 0)
-            {
-                return BadRequest("No hay ID disponible. Límite de 8.");
-            }
-            tax.Id = nextId;
-
-            using (var tran = await _db.Database.BeginTransactionAsync())
-            {
-                await _db.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT ExtraTaxes ON");
-                _db.ExtraTaxes.Add(tax);
-                await _db.SaveChangesAsync();
-                await _db.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT ExtraTaxes OFF");
-                await tran.CommitAsync();
-            }
+            tax.Id = 0; // El número lo asigna la base de datos
+            _db.ExtraTaxes.Add(tax);
+            await _db.SaveChangesAsync();
             return Ok(tax);
         }
 

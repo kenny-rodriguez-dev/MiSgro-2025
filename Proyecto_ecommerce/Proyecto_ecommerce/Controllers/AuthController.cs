@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
+using Proyecto_ecommerce.Services;
 using BCrypt.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -38,8 +39,8 @@ namespace ProyectoEcommerce.Controllers
             var jwtKey = _configuration["Jwt:Key"];
             if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
             {
-                Console.WriteLine("CRITICAL WARNING: JWT Key is missing or too short. Using an insecure default. THIS MUST BE FIXED FOR PRODUCTION.");
-                jwtKey = "CLAVE_RETIRADA";
+                // Sin una clave segura no se crean sesiones: así nadie puede falsificar el acceso de un administrador
+                throw new InvalidOperationException("Falta Jwt:Key (mínimo 32 caracteres). Ponla en appsettings.Secrets.json o en una variable de entorno.");
             }
             var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
             var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
@@ -89,8 +90,9 @@ namespace ProyectoEcommerce.Controllers
             }
             newUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newUser.PasswordHash);
             newUser.CreatedAt = DateTime.UtcNow;
-            if (string.IsNullOrEmpty(newUser.Role))
-                newUser.Role = "User";
+            newUser.Id = 0; // El número de usuario lo pone la base de datos
+            // Quien se registra siempre es cliente: el rol que envíe el navegador se ignora, para que nadie se registre como Admin
+            newUser.Role = "User";
             _db.Users.Add(newUser);
             await _db.SaveChangesAsync();
             var emailService = new EmailService();
@@ -136,6 +138,10 @@ namespace ProyectoEcommerce.Controllers
             if (req == null || string.IsNullOrEmpty(req.Email))
                 return BadRequest("Email requerido.");
 
+            // Las cuentas de prueba son compartidas: su contraseña no se cambia
+            if (CuentasDePrueba.EsDePrueba(req.Email))
+                return BadRequest(CuentasDePrueba.MensajeNoCambiar);
+
             var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == req.Email);
             if (user == null)
             {
@@ -155,8 +161,8 @@ namespace ProyectoEcommerce.Controllers
                 _db.PasswordResetCodes.Remove(existingCodeInfo);
             }
 
-            var random = new Random();
-            var code = random.Next(100000, 999999).ToString();
+            // Código de 6 dígitos creado con un generador seguro, para que no se pueda adivinar
+            var code = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             var expires = DateTime.UtcNow.AddMinutes(2);
 
             var newCodeInfo = new PasswordResetCode
@@ -243,6 +249,17 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             {
                 return BadRequest("La verificación de código está bloqueada debido a demasiados intentos. Solicita uno nuevo después del período de bloqueo.");
             }
+            // Vuelve a comprobar el código: sin esto, cualquiera podría cambiar la contraseña de otra persona solo con su correo
+            if (codeInfo.Code != req.Code)
+            {
+                codeInfo.AttemptCount++;
+                if (codeInfo.AttemptCount >= 5)
+                {
+                    codeInfo.BlockedUntil = DateTime.UtcNow.AddMinutes(2);
+                }
+                await _db.SaveChangesAsync();
+                return BadRequest("El código no es correcto. Vuelve a verificarlo.");
+            }
 
             var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == req.Email);
             if (user == null)
@@ -313,6 +330,10 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             var user = await _db.Users.FindAsync(tokenUserId); // Usar userId del token
             if (user == null)
                 return NotFound("Usuario no encontrado."); // Esto no debería pasar si el token es válido
+
+            // Las cuentas de prueba son compartidas: su contraseña no se cambia
+            if (CuentasDePrueba.EsDePrueba(user.Email))
+                return BadRequest(CuentasDePrueba.MensajeNoCambiar);
 
             if (string.IsNullOrEmpty(user.PasswordHash)) // Usuario de social login sin contraseña local definida
             {
@@ -759,6 +780,7 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
         public class SetPasswordRequest
         {
             public string Email { get; set; } = "";
+            public string Code { get; set; } = ""; // Código que llegó al correo
             public string NewPassword { get; set; } = "";
         }
         // ELIMINADO: public class ResetCodeInfo (ahora es el modelo PasswordResetCode)

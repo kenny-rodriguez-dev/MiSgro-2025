@@ -15,12 +15,17 @@ namespace ProyectoEcommerce.Controllers
         private readonly AppDbContext _db;
         private readonly TimeZoneInfo _ecuadorTimeZone
             = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
-        private const string BASE_URL = "http://localhost:5009";
+        // Dirección pública de esta misma API (sirve igual en tu PC y en Azure); se usa en las imágenes de los correos
+        private string BASE_URL => $"{Request.Scheme}://{Request.Host}";
 
         public OrdersController(AppDbContext db)
         {
             _db = db;
         }
+
+        // Dice si el pedido es de quien pregunta, o si quien pregunta es Admin o Supervisor
+        private bool PuedeVer(Order order) =>
+            User.IsInRole("Admin") || User.IsInRole("Supervisor") || User.FindFirst("userId")?.Value == order.UserId.ToString();
 
         // GET: api/orders
         [HttpGet]
@@ -71,7 +76,7 @@ namespace ProyectoEcommerce.Controllers
         public async Task<IActionResult> GetOrderById(int id)
         {
             var order = await _db.Orders.FindAsync(id);
-            if (order == null)
+            if (order == null || !PuedeVer(order))
                 return NotFound("Orden no encontrada.");
             order.CreatedAt = TimeZoneInfo.ConvertTimeFromUtc(order.CreatedAt, _ecuadorTimeZone);
             var shipping = await _db.OrderShippings.FirstOrDefaultAsync(s => s.OrderId == id);
@@ -91,7 +96,7 @@ namespace ProyectoEcommerce.Controllers
         public async Task<IActionResult> GetOrderItems(int id)
         {
             var order = await _db.Orders.FindAsync(id);
-            if (order == null)
+            if (order == null || !PuedeVer(order))
                 return NotFound("Orden no encontrada.");
             var orderItems = await _db.OrderItems
                 .Where(oi => oi.OrderId == id)
@@ -196,6 +201,9 @@ namespace ProyectoEcommerce.Controllers
             var userId = request.UserId;
             if (userId <= 0)
                 return BadRequest("UserId inválido.");
+            // Cada persona solo puede comprar con su propio carrito
+            if (User.FindFirst("userId")?.Value != userId.ToString())
+                return Forbid();
             var user = await _db.Users.FindAsync(userId);
             if (user == null)
                 return NotFound("Usuario no encontrado.");

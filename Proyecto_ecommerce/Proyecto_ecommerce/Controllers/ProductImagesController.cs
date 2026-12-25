@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
+using Proyecto_ecommerce.Services;
 using Microsoft.AspNetCore.Authorization; // Importar
 
 namespace Proyecto_ecommerce.Controllers
@@ -50,6 +51,8 @@ namespace Proyecto_ecommerce.Controllers
 
             var form = await Request.ReadFormAsync();
             var files = form.Files;
+            if (files.Any(f => !ImagenesPermitidas.EsImagen(f.FileName)))
+                return BadRequest(ImagenesPermitidas.Mensaje);
             var urlFields = form["imageUrl"];
             List<ProductImage> newImages = new List<ProductImage>();
 
@@ -99,7 +102,7 @@ namespace Proyecto_ecommerce.Controllers
                 return NotFound("No se encontró esa imagen asociada al producto.");
 
             // Opcional: borrar imagen del servidor si es local
-            if (!img.ImageUrl.StartsWith("http"))
+            if (!img.ImageUrl.StartsWith("http") && !ImagenesPermitidas.EsDePrueba(img.ImageUrl))
             {
                 var imagePath = Path.Combine(_env.WebRootPath, img.ImageUrl.TrimStart('/'));
                 if (System.IO.File.Exists(imagePath))
