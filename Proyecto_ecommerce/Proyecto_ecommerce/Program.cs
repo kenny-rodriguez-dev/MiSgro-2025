@@ -64,6 +64,9 @@ builder.Services.AddCors(opt =>
 });
 
 
+// Oculta los datos de personas reales a las cuentas de prueba, que son públicas
+builder.Services.AddScoped<PrivacidadDemo>();
+
 // El filtro impide que una persona vea o cambie los datos de otra cambiando el userId de la dirección
 builder.Services.AddControllers(opciones => opciones.Filters.Add<SoloDatosPropiosFilter>());
 builder.Services.AddEndpointsApiExplorer();

@@ -68,7 +68,7 @@ export default function Footer() {
                     <div>
                         <h3 className={`font-bold ${baseTextStyle} mb-2`}>Legal</h3>
                         <ul className={`space-y-1 ${baseTextStyle} text-gray-400`}>
-                            <li><Link href="#" className={`transition-colors duration-300 ${hoverClass}`}>Políticas de privacidad</Link></li>
+                            <li><Link href="/privacidad" className={`transition-colors duration-300 ${hoverClass}`}>Políticas de privacidad</Link></li>
                             <li><Link href="#" className={`transition-colors duration-300 ${hoverClass}`}>Términos y condiciones</Link></li>
                         </ul>
                     </div>

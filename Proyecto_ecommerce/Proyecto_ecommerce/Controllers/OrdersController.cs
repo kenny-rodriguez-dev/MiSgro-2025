@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
+using Proyecto_ecommerce.Services;
 using System.Globalization;
+using System.Net;
 
 namespace ProyectoEcommerce.Controllers
 {
@@ -13,15 +15,24 @@ namespace ProyectoEcommerce.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly AppDbContext _db;
+        private readonly PrivacidadDemo _privacidad;
         private readonly TimeZoneInfo _ecuadorTimeZone
             = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
         // Dirección pública de esta misma API (sirve igual en tu PC y en Azure); se usa en las imágenes de los correos
         private string BASE_URL => $"{Request.Scheme}://{Request.Host}";
 
-        public OrdersController(AppDbContext db)
+        public OrdersController(AppDbContext db, PrivacidadDemo privacidad)
         {
             _db = db;
+            _privacidad = privacidad;
         }
+
+        // Prepara un texto escrito por el personal para ponerlo en un correo.
+        // En la demo cualquiera puede ser Supervisor, así que a una persona real no se le envían textos libres
+        private async Task<string> TextoParaCorreo(string? texto, int userId) =>
+            await _privacidad.PuedeVer(User, userId)
+                ? WebUtility.HtmlEncode(texto ?? "")
+                : "puedes verlo en el detalle de tu pedido";
 
         // Dice si el pedido es de quien pregunta, o si quien pregunta es Admin o Supervisor
         private bool PuedeVer(Order order) =>
@@ -82,6 +93,13 @@ namespace ProyectoEcommerce.Controllers
             var shipping = await _db.OrderShippings.FirstOrDefaultAsync(s => s.OrderId == id);
             var billing = await _db.OrderBillings.FirstOrDefaultAsync(b => b.OrderId == id);
             var client = await _db.OrderClients.FirstOrDefaultAsync(c => c.OrderId == id);
+            // En la demo, los datos de una persona real solo los ve ella misma
+            if (!await _privacidad.PuedeVer(User, order.UserId))
+            {
+                PrivacidadDemo.Ocultar(shipping);
+                PrivacidadDemo.Ocultar(billing);
+                PrivacidadDemo.Ocultar(client);
+            }
             return Ok(new
             {
                 order,
@@ -149,6 +167,7 @@ namespace ProyectoEcommerce.Controllers
             order.Status = "Enviado";
             await _db.SaveChangesAsync();
             // Correo
+            var tiempo = await TextoParaCorreo(req.EstimatedTime, order.UserId);
             string subject = $"Tu pedido #{order.Id} ha sido enviado";
             string body = $@"
 <html>
@@ -156,7 +175,7 @@ namespace ProyectoEcommerce.Controllers
 <body style='font-family:Arial,sans-serif; text-align:center;'>
   <h2 style='color:#007bff;'>Pedido Enviado</h2>
   <p>El pedido #{order.Id} ahora está en camino.</p>
-  <p>Tiempo estimado de llegada: <strong>{req.EstimatedTime}</strong></p>
+  <p>Tiempo estimado de llegada: <strong>{tiempo}</strong></p>
   <p>Gracias por tu compra.</p>
 </body>
 </html>";
@@ -179,6 +198,7 @@ namespace ProyectoEcommerce.Controllers
             order.CancelReason = req.CancelReason;
             order.Status = "Cancelado";
             await _db.SaveChangesAsync();
+            var motivo = await TextoParaCorreo(req.CancelReason, order.UserId);
             string subject = $"Tu pedido #{order.Id} ha sido cancelado";
             string body = $@"
 <html>
@@ -186,7 +206,7 @@ namespace ProyectoEcommerce.Controllers
 <body style='font-family:Arial,sans-serif; text-align:center;'>
   <h2 style='color:#cc0000;'>Pedido Cancelado</h2>
   <p>El pedido #{order.Id} se ha marcado como Cancelado.</p>
-  <p>Motivo: <strong>{req.CancelReason}</strong></p>
+  <p>Motivo: <strong>{motivo}</strong></p>
 </body>
 </html>";
             var emailService = new EmailService();

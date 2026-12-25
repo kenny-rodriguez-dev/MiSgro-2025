@@ -13,10 +13,12 @@ namespace Proyecto_ecommerce.Controllers
     public class UsersController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly PrivacidadDemo _privacidad;
 
-        public UsersController(AppDbContext context)
+        public UsersController(AppDbContext context, PrivacidadDemo privacidad)
         {
             _context = context;
+            _privacidad = privacidad;
         }
 
         // GET: api/users
@@ -27,7 +29,11 @@ namespace Proyecto_ecommerce.Controllers
             var users = await _context.Users
                 .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email, u.Role, u.CreatedAt })
                 .ToListAsync();
-            return Ok(users);
+            // En la demo, las personas reales aparecen solo con su número
+            var ocultos = await _privacidad.UsuariosOcultos(User);
+            return Ok(users.Select(u => ocultos.Contains(u.Id)
+                ? new { u.Id, FirstName = "Usuario", LastName = $"#{u.Id}", Email = PrivacidadDemo.Oculto, u.Role, u.CreatedAt }
+                : u));
         }
 
         // PATCH: api/users/{id}/role
@@ -48,7 +54,7 @@ namespace Proyecto_ecommerce.Controllers
 
             user.Role = request.NewRole;
             await _context.SaveChangesAsync();
-            return Ok(new { Message = "Rol actualizado con éxito.", User = new { user.Id, user.FirstName, user.LastName, user.Email, user.Role } });
+            return Ok(new { Message = "Rol actualizado con éxito.", User = new { user.Id, user.Role } });
         }
     }
 

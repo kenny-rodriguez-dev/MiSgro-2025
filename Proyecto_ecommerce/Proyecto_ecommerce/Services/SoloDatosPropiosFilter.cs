@@ -7,6 +7,13 @@ namespace Proyecto_ecommerce.Services
     // Evita que una persona vea o cambie los datos de otra escribiendo un número distinto en la dirección.
     public class SoloDatosPropiosFilter : IAsyncActionFilter
     {
+        private readonly PrivacidadDemo _privacidad;
+
+        public SoloDatosPropiosFilter(PrivacidadDemo privacidad)
+        {
+            _privacidad = privacidad;
+        }
+
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             // Si la acción no recibe un userId, no hay nada que revisar y continúa
@@ -32,6 +39,13 @@ namespace Proyecto_ecommerce.Services
 
             // Si pide los datos de otra persona y no es parte del personal, se rechaza
             if (!esPersonal && propioId != userId.ToString())
+            {
+                context.Result = new ForbidResult();
+                return;
+            }
+
+            // En la demo, ni siquiera el personal puede abrir los datos de una persona real
+            if (esPersonal && !await _privacidad.PuedeVer(persona, userId))
             {
                 context.Result = new ForbidResult();
                 return;
