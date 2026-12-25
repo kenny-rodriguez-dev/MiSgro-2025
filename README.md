@@ -1,186 +1,124 @@
-# MiSgro - Prototipo de Sistema de gestión E-commerce
+# MiSgro: tienda en línea full-stack
 
+Prototipo de comercio electrónico con catálogo, carrito, pedidos, panel de administración y métricas. El front-end está hecho con **Next.js y React**, y la API con **ASP.NET Core (.NET 9)**, **Entity Framework Core** y **SQL Server**.
 
+**Demo en vivo:** https://misgro-app-erbpecfqf8cpeafd.brazilsouth-01.azurewebsites.net
 
-Este es un prototipo de un proyecto de comercio electrónico Full-Stack, construido con **Next.js**, **React** y **ASP.NET Core**. La aplicación demuestra un conjunto de funcionalidades clave para una tienda en línea, incluyendo gestión de productos, autenticación y un panel de análisis.
-
-
-
-### Estado del Proyecto
-
-
-
-Este proyecto es un prototipo con el objetivo de demostrar la arquitectura y las funcionalidades principales. Algunas características pueden estar en desarrollo o sujetas a cambios.
-
-
-
-### Características
-
-
-
-* **Autenticación de Usuarios:** Registro e inicio de sesión con roles (Admin, Supervisor, Usuario).
-
-* **Gestión de Productos:** Los administradores pueden crear, editar y eliminar productos.
-
-* **Gestión de Inventario y Precios:** Control del stock y precios, incluyendo la gestión de descuentos.
-
-* **Administración de Pedidos:** Los supervisores pueden ver y gestionar los pedidos.
-
-* **Análisis y Métricas:** Un panel de supervisor que muestra métricas clave como el total de usuarios, pedidos e ingresos.
-
-* **Carrito de Compras y Lista de Deseos:** Funcionalidades para que los usuarios gestionen sus productos y compras.
-
-* **Control de Impuestos:** Un panel de administración para añadir y gestionar impuestos adicionales.
-
-* **Sistema de Pago:** Integración con Stripe para procesar pagos seguros.
-
-* **Manejo de Imágenes:** Posibilidad de subir múltiples imágenes para cada producto.
-
-* **Diseño Responsivo:** Interfaz de usuario adaptativa para distintos dispositivos.
-
-
+> La demo usa los planes gratuitos de Azure, que se apagan cuando nadie los usa. La primera visita puede tardar alrededor de un minuto en responder.
 
 ---
 
+## Pruébala en un minuto
 
+En la pantalla **Iniciar Sesión** hay un botón para entrar con cada cuenta de prueba. También puedes escribir los datos a mano:
 
-### Tecnologías Utilizadas
+| Rol | Correo | Contraseña | Qué puedes ver |
+| --- | --- | --- | --- |
+| Cliente | `cliente@misgro.test` | `Demo2026!` | Carrito, favoritos, compra simulada e historial de pedidos |
+| Supervisor | `supervisor@misgro.test` | `Demo2026!` | Gestión de pedidos y panel de métricas |
+| Admin | `admin@misgro.test` | `Demo2026!` | Productos, categorías, descuentos, IVA, envío e impuestos |
 
-
-
-#### Front-End
-
-
-
-* **Next.js y React:** Framework principal para la construcción de la interfaz de usuario.
-
-* **MUI (Material UI):** Componentes de interfaz de usuario de alta calidad.
-
-* **Tailwind CSS:** Para estilos y diseño rápido.
-
-* **Axios:** Cliente HTTP para la comunicación con la API del Back-End.
-
-* **Chart.js y react-chartjs-2:** Para la visualización de datos en el panel de análisis.
-
-* **Suneditor y suneditor-react:** Editor de texto enriquecido para descripciones de productos.
-
-* **Stripe:** Para la integración de pagos.
-
-
-
-#### Back-End
-
-
-
-* **ASP.NET Core:** Framework para la construcción de la API REST.
-
-* **Entity Framework Core:** Para el acceso a la base de datos (DB First).
-
-* **JWT (JSON Web Tokens):** Para la autenticación y autorización segura.
-
-* **BCrypt.Net:** Para el hashing seguro de contraseñas.
-
-* **MailKit y MimeKit:** Para el envío de correos electrónicos transaccionales (confirmación de pedidos, etc.).
-
-* **Base de Datos SQL Server:** Utilizada para el almacenamiento de datos.
-
-
+* Las cuentas de prueba son públicas y compartidas. **No escribas datos personales reales en la demo.**
+* El pago es simulado: no se cobra nada. Si la pantalla pide una tarjeta, escribe datos inventados.
+* Para ver los correos de la tienda, regístrate con un correo tuyo.
 
 ---
 
+## Datos de prueba automáticos
 
+Al arrancar, la API prepara la tienda por sí sola:
 
-### Requisitos Previos
+* Crea la base de datos y sus tablas si todavía no existen.
+* Agrega 3 usuarios, 5 categorías, 18 productos con imagen y 8 pedidos de ejemplo.
+* Restaura las cuentas de prueba y repone los productos agotados o borrados.
 
-
-
-Para ejecutar el proyecto, necesitará tener instalado:
-
-* Node.js (versión 16.x o superior)
-
-* .NET SDK (versión 6.0 o superior)
-
-* Una instancia de SQL Server
-
-* Una cuenta de Stripe para la pasarela de pago
-
-
+Se puede ejecutar muchas veces sin duplicar nada. El código está en `Proyecto_ecommerce/Proyecto_ecommerce/Data/DatosDePrueba.cs`. Para apagarlo, cambia `DatosDePrueba:Activo` a `false` en `appsettings.json`.
 
 ---
 
+## Características
 
-
-### Configuración del Proyecto
-
-
-
-#### 1. Configuración del Back-End
-
-
-
-1.  Debe abrir el proyecto del Back-End (`Proyecto\_ecommerce.sln`) en Visual Studio.
-
-2.  Actualice la cadena de conexión en `appsettings.json` para que apunte a su base de datos SQL Server.
-
-3.  Debe crear la estructura de la base de datos ejecutando los scripts SQL proporcionados.
-
-4.  Configure las credenciales para los servicios de terceros (Google, X, Stripe, correo electrónico) en `appsettings.json`.
-
-5.  Ejecute el proyecto del Back-End. La API se ejecutará en una URL como `https://localhost:7223/api`.
-
-
-
-#### 2. Configuración del Front-End
-
-
-
-1.  Debe abrir el proyecto del Front-End en su editor de código preferido.
-
-2.  En el archivo `.env.local`, actualice las variables de entorno:
-
-   ```
-
-   NEXT\_PUBLIC\_API\_URL=https://localhost:7223/api
-
-   NEXT\_PUBLIC\_FRONTEND\_URL=http://localhost:3000
-
-   ```
-
-3.  Instale las dependencias de Node.js:
-
-   ```bash
-
-   npm install
-
-   ```
-
-4.  Ejecute el proyecto de Next.js:
-
-   ```bash
-
-   npm run dev
-
-   ```
-
-
-
-El Front-End estará accesible en `http://localhost:3000`.
+* **Usuarios y roles:** registro, inicio de sesión con JWT y permisos para Cliente, Supervisor y Admin.
+* **Recuperación de contraseña:** código de 6 dígitos por correo, con vencimiento y límite de intentos.
+* **Catálogo:** búsqueda, filtro por categoría, paginación y varias imágenes por producto.
+* **Carrito y favoritos** guardados en la base de datos.
+* **Pedidos:** cálculo de IVA, envío, descuentos e impuestos extra. El supervisor los envía o los cancela.
+* **Métricas:** usuarios, pedidos, ingresos y gráfico de ventas.
+* **Correos automáticos:** bienvenida, compra, envío y cancelación.
+* **Diseño adaptable** a computadora y celular, con modo claro y oscuro.
 
 ---
 
+## Tecnologías
 
+| Parte | Herramientas |
+| --- | --- |
+| Front-end | Next.js 15, React 19, MUI, Tailwind CSS 4, Axios, Chart.js, SunEditor |
+| Back-end | ASP.NET Core (.NET 9), Entity Framework Core 9, JWT, BCrypt.Net, MailKit |
+| Base de datos | SQL Server (Azure SQL en la demo) |
+| Despliegue | Azure App Service |
 
-## Estado del Proyecto
+---
 
+## Ejecutarlo en tu computadora
 
+**Necesitas:** .NET SDK 9, Node.js 20 o superior y SQL Server LocalDB (se instala con Visual Studio).
 
-Este es un **prototipo de Sistema de gestión E-commerce**. Si bien es funcional, está diseñado para demostrar mis habilidades técnicas en el desarrollo web Full-Stack.
+### 1. API
+
+```bash
+cd Proyecto_ecommerce/Proyecto_ecommerce
+dotnet dev-certs https --trust
+dotnet run --launch-profile https
+```
+
+La primera vez crea la base de datos con los datos de prueba, así que no hace falta ejecutar ningún script. La API queda en `https://localhost:7223/api`.
+
+En Visual Studio, abre `Proyecto_ecommerce.sln`, elige el perfil **https** y presiona **F5**.
+
+### 2. Front-end
+
+En otra terminal:
+
+```bash
+cd misgro
+npm install
+npm run dev
+```
+
+Abre http://localhost:3000 y entra con una cuenta de prueba.
+
+---
+
+## Configuración opcional
+
+Las claves privadas van en `Proyecto_ecommerce/Proyecto_ecommerce/appsettings.Secrets.json`, un archivo que Git ignora. Solo agrega lo que vayas a usar:
+
+```json
+{
+  "ConnectionStrings": { "DefaultConnection": "tu cadena de conexión" },
+  "Jwt": { "Key": "una clave aleatoria de 32 caracteres o más" },
+  "Email": { "Usuario": "tu-correo@gmail.com", "Clave": "tu contraseña de aplicación" },
+  "Authentication": {
+    "Google": { "ClientSecret": "..." },
+    "Facebook": { "ClientSecret": "..." }
+  }
+}
+```
+
+* **Sin `Jwt:Key`**, la API crea una clave temporal en desarrollo. En producción es obligatoria.
+* **Sin `Email`**, la tienda funciona igual, pero no envía correos.
+* **Google, Facebook y X** necesitan claves propias y su dirección de retorno registrada en cada proveedor.
+
+Si la API está en otra dirección, crea `misgro/.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=https://localhost:7223/api
+NEXT_PUBLIC_FRONTEND_URL=http://localhost:3000
+```
 
 ---
 
 ## Autor
 
-* **Kenny Rodríguez**
-* [Perfil de LinkedIn](https://www.linkedin.com/in/kennyrodriguezm/)
-
----
+**Kenny Rodríguez** · [LinkedIn](https://www.linkedin.com/in/kennyrodriguezm/) · [GitHub](https://github.com/kenny-rodriguez-dev)
