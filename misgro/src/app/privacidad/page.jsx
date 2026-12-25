@@ -19,7 +19,7 @@ const bloques = [
     titulo: "Qué datos se guardan",
     textos: [
       "Al registrarte: tu nombre, tu apellido, tu correo y tu contraseña cifrada.",
-      "Si entras con Google: el nombre, el apellido y el correo de tu cuenta. MiSgro no recibe tu contraseña de Google.",
+      "Si entras con Google o Facebook: el nombre, el apellido y el correo de esa cuenta. MiSgro no recibe tu contraseña de Google ni de Facebook, y no publica nada en tu nombre.",
       "Si haces un pedido de prueba: los datos de envío, de facturación y de contacto que escribas. De una tarjeta solo se guardan los cuatro últimos números y la fecha de vencimiento.",
       "En tu navegador se guarda tu sesión para que no tengas que entrar en cada página.",
     ],
@@ -39,10 +39,18 @@ const bloques = [
     ],
   },
   {
-    titulo: "Contacto",
+    // El "id" permite enlazar directo a esta parte: /privacidad#borrar-datos (Facebook lo pide)
+    id: "borrar-datos",
+    titulo: "Cómo borrar tus datos",
     textos: [
-      "Si tienes preguntas o quieres que se borre tu cuenta, escribe a kennyrodriguezm2017@gmail.com.",
+      "1. Escribe a kennyrodriguezm2017@gmail.com con el asunto \"Borrar mis datos de MiSgro\", desde el mismo correo con el que entraste a la tienda.",
+      "2. Se borrarán tu cuenta, tus pedidos y los datos que escribiste, y recibirás una respuesta cuando esté hecho.",
+      "3. Si entraste con Google o Facebook, también puedes quitar el permiso de MiSgro desde la configuración de esa cuenta.",
     ],
+  },
+  {
+    titulo: "Contacto",
+    textos: ["Para cualquier otra pregunta, escribe a kennyrodriguezm2017@gmail.com."],
   },
 ];
 
@@ -55,11 +63,11 @@ export default function PrivacidadPage() {
       {/* Tarjeta blanca con el texto, igual que en las demás páginas */}
       <article className="bg-white text-gray-800 rounded-lg shadow-md p-6 md:p-8">
         <h1 className="text-3xl font-bold mb-2">Política de privacidad</h1>
-        <p className="text-sm text-gray-500 mb-6">Última actualización: 24 de diciembre de 2026</p>
+        <p className="text-sm text-gray-500 mb-6">Última actualización: 25 de diciembre de 2026</p>
 
         {/* Recorre la lista de arriba y dibuja cada bloque */}
         {bloques.map((bloque) => (
-          <div key={bloque.titulo} className="mb-6">
+          <div key={bloque.titulo} id={bloque.id} className="mb-6 scroll-mt-24">
             <h2 className="text-xl font-semibold mb-2 text-[#009246]">{bloque.titulo}</h2>
             {bloque.textos.map((texto) => (
               <p key={texto} className="mb-2 leading-relaxed">{texto}</p>

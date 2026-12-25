@@ -19,7 +19,6 @@ import {
   keyframes,
 } from "@mui/material";
 import FacebookIcon from "@mui/icons-material/Facebook";
-import XIcon from "@mui/icons-material/X";
 
 const GoogleColorIcon = (props) => (
   <svg
@@ -69,22 +68,6 @@ const slideUpFadeIn = keyframes`
     transform: translateY(0);
   }
 `;
-
-function generateCodeVerifier() {
-  const array = new Uint32Array(28);
-  crypto.getRandomValues(array);
-  return Array.from(array, (dec) => ("0" + dec.toString(16)).slice(-2)).join("");
-}
-
-async function generateCodeChallenge(verifier) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(verifier);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return btoa(String.fromCharCode(...new Uint8Array(digest)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -154,8 +137,7 @@ export default function LoginPage() {
     const handleSocialLoginMessage = (event) => {
       if (event.origin !== FRONTEND_URL) {
         const isLocalDev = FRONTEND_URL.startsWith("http://localhost") && event.origin.startsWith("http://localhost");
-        const isTunnel = event.origin.endsWith(".loca.lt");
-        if (!isLocalDev && !isTunnel) {
+        if (!isLocalDev) {
           console.warn("Message received from unexpected origin:", event.origin, "Expected:", FRONTEND_URL);
           return;
         }
@@ -210,24 +192,6 @@ export default function LoginPage() {
       facebookRedirectUri
     )}&response_type=code&scope=email,public_profile`;
     openSocialLoginPopup(facebookAuthUrl);
-  };
-
-  const handleXLogin = async () => {
-    const codeVerifier = generateCodeVerifier();
-    localStorage.setItem("x_code_verifier", codeVerifier);
-    const codeChallenge = await generateCodeChallenge(codeVerifier);
-    const xRedirectUri = process.env.NODE_ENV === "production"
-        ? `${FRONTEND_URL}/x/callback`
-        : "https://tired-rivers-pay.loca.lt";
-    const xClientId = "al9Yd2VaM2ZqSVhVUjlIMEQzNjk6MTpjaQ";
-    const scopes = "tweet.read users.read offline.access";
-    const state = "state";
-    const xAuthUrl = `https://twitter.com/i/oauth2/authorize?response_type=code&client_id=${xClientId}&redirect_uri=${encodeURIComponent(
-      xRedirectUri
-    )}&scope=${encodeURIComponent(
-      scopes
-    )}&state=${state}&code_challenge=${codeChallenge}&code_challenge_method=S256`;
-    openSocialLoginPopup(xAuthUrl);
   };
 
   return (
@@ -450,18 +414,6 @@ export default function LoginPage() {
               }}
             >
               <FacebookIcon sx={{ fontSize: "30px" }} />
-            </IconButton>
-            <IconButton
-              aria-label="x login"
-              onClick={handleXLogin}
-              sx={{
-                color: "#000000",
-                border: "1px solid #ddd",
-                "&:hover": { bgcolor: "grey.100" },
-                p: 0.8,
-              }}
-            >
-              <XIcon sx={{ fontSize: "30px" }} />
             </IconButton>
           </Box>
         </CardContent>

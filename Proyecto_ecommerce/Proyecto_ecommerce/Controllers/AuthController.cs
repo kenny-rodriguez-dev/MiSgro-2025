@@ -376,9 +376,9 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
         }
 
 
-        // Social Logins (Google, Facebook, X) - La lógica interna de estos no necesita cambiar para los puntos solicitados
+        // Social Logins (Google y Facebook) - La lógica interna de estos no necesita cambiar para los puntos solicitados
         // Pero es importante que el JWT que generan incluya el rol para que [Authorize(Roles="...")] funcione.
-        // ... (código de GoogleCallback, FacebookCallback, XCallback y sus helpers sin cambios)
+        // ... (código de GoogleCallback, FacebookCallback y sus helpers sin cambios)
         [HttpGet("google/callback")]
         public async Task<IActionResult> GoogleCallback([FromQuery] string code)
         {
@@ -509,7 +509,8 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
                     if (profileUpdated) await _db.SaveChangesAsync();
                 }
             }
-            if (isNew)
+            // Si Facebook no compartió el correo, no hay a dónde enviar la bienvenida
+            if (isNew && !existingUser.Email.EndsWith("@facebook-placeholder.com"))
             {
                 var emailService = new EmailService();
                 await emailService.SendEmailAsync(existingUser.Email, "Bienvenido a nuestro E-commerce",
@@ -530,105 +531,6 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
                 }
             });
         }
-
-        [HttpGet("x/callback")]
-        public async Task<IActionResult> XCallback([FromQuery] string code, [FromQuery] string code_verifier)
-        {
-            if (string.IsNullOrEmpty(code))
-                return Ok(new { success = false, message = "No code from X." });
-            if (string.IsNullOrEmpty(code_verifier)) // Necesario para PKCE
-                return Ok(new { success = false, message = "No code_verifier provided for X PKCE flow." });
-
-            var tokenResponse = await ExchangeXCodeForToken(code, code_verifier);
-            if (tokenResponse == null || string.IsNullOrEmpty(tokenResponse.access_token))
-            {
-                return Ok(new { success = false, message = "X token exchange failed." });
-            }
-
-            XUserProfile? userProfile = null;
-            XUserV2Response? xUserV2 = await GetXUserV2Details(tokenResponse.access_token);
-
-            if (xUserV2 != null && !string.IsNullOrEmpty(xUserV2.id))
-            {
-                userProfile = new XUserProfile
-                {
-                    id = xUserV2.id,
-                    displayName = xUserV2.name, // 'name' en v2 es el display name
-                    username = xUserV2.username,
-                    email = xUserV2.email // El campo email podría no estar disponible
-                };
-            }
-
-            if (userProfile == null || string.IsNullOrEmpty(userProfile.id))
-            {
-                return Ok(new { success = false, message = "Error al obtener identificador único del perfil de X." });
-            }
-
-            if (string.IsNullOrEmpty(userProfile.email))
-            {
-                userProfile.email = $"{userProfile.id}@x-placeholder.com";
-                Console.WriteLine($"Warning: Placeholder email generated for X user ID {userProfile.id}");
-            }
-
-            var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Email == userProfile.email);
-            bool isNew = false;
-            if (existingUser == null)
-            {
-                existingUser = new User
-                {
-                    FirstName = !string.IsNullOrEmpty(userProfile.displayName) ? userProfile.displayName
-                                : !string.IsNullOrEmpty(userProfile.username) ? userProfile.username
-                                : userProfile.id, // Fallback al ID si no hay nombre
-                    LastName = "", // X no separa first/last name
-                    Email = userProfile.email,
-                    PasswordHash = "", // Vacío o placeholder seguro
-                    Role = "User",
-                    CreatedAt = DateTime.UtcNow
-                };
-                _db.Users.Add(existingUser);
-                await _db.SaveChangesAsync();
-                isNew = true;
-            }
-            else // Usuario existente
-            {
-                if (string.IsNullOrEmpty(existingUser.PasswordHash)) // Usuario social
-                {
-                    bool profileUpdated = false;
-                    string xDisplayName = !string.IsNullOrEmpty(userProfile.displayName) ? userProfile.displayName
-                                        : !string.IsNullOrEmpty(userProfile.username) ? userProfile.username
-                                        : userProfile.id;
-                    if (existingUser.FirstName != xDisplayName)
-                    {
-                        existingUser.FirstName = xDisplayName;
-                        existingUser.LastName = ""; // X no tiene last name separado
-                        profileUpdated = true;
-                    }
-                    if (profileUpdated) await _db.SaveChangesAsync();
-                }
-            }
-            if (isNew)
-            {
-                var emailService = new EmailService();
-                await emailService.SendEmailAsync(existingUser.Email, "Bienvenido a nuestro E-commerce",
-                    "Gracias por registrarte (vía X).");
-            }
-
-            var tokenString = GenerateJwtToken(existingUser);
-            return Ok(new
-            {
-                success = true,
-                token = tokenString,
-                userData = new
-                {
-                    existingUser.Id,
-                    existingUser.FirstName,
-                    existingUser.LastName,
-                    existingUser.Email,
-                    existingUser.Role
-                }
-            });
-        }
-
 
         private async Task<TokenResponse?> ExchangeGoogleCodeForToken(string code)
         {
@@ -700,67 +602,6 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             var content = await res.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<FacebookUserProfile>(content);
         }
-        private async Task<TokenResponse?> ExchangeXCodeForToken(string code, string codeVerifier)
-        {
-            var xClientId = _configuration["Authentication:X:ClientId"];
-            var xRedirectUri = _configuration["Authentication:X:RedirectUri"];
-
-            if (string.IsNullOrEmpty(xClientId) || string.IsNullOrEmpty(xRedirectUri))
-            {
-                Console.WriteLine("Error: X OAuth configuration (ClientId or RedirectUri) is missing in appsettings.");
-                return null;
-            }
-            var tokenEndpoint = "https://api.twitter.com/2/oauth2/token";
-            var requestBody = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                { "code", code },
-                { "grant_type", "authorization_code" },
-                { "client_id", xClientId },
-                { "redirect_uri", xRedirectUri },
-                { "code_verifier", codeVerifier }
-            });
-            // Para clientes públicos (como una SPA que maneja el callback directamente) con PKCE,
-            // no se usa Basic Auth (Client ID + Secret) para el intercambio de token.
-            // Si tu cliente X está configurado como "Confidencial", entonces sí necesitarías Basic Auth.
-            // Por ahora, asumimos cliente público tal como lo gestiona el frontend.
-            _httpClient.DefaultRequestHeaders.Authorization = null;
-            var response = await _httpClient.PostAsync(tokenEndpoint, requestBody);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Error exchanging X token: {response.StatusCode} - {errorContent}");
-                return null;
-            }
-            var content = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TokenResponse>(content);
-        }
-        private async Task<XUserV2Response?> GetXUserV2Details(string accessToken)
-        {
-            _httpClient.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", accessToken);
-            // Especificamos los campos que queremos, incluyendo 'email' si está disponible y verificado.
-            var response = await _httpClient.GetAsync("https://api.twitter.com/2/users/me?user.fields=id,name,username,profile_image_url,email,created_at");
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Error fetching X user details (v2): {response.StatusCode} - {errorContent}");
-                return null;
-            }
-            var content = await response.Content.ReadAsStringAsync();
-            try
-            {
-                var xUserV2Data = JsonSerializer.Deserialize<XUserV2Container>(content);
-                return xUserV2Data?.data;
-            }
-            catch (JsonException ex)
-            {
-                Console.WriteLine($"Error deserializing XUserV2Container: {ex.Message} - Content: {content}");
-                return null;
-            }
-        }
-
 
         // Clases internas para solicitudes y perfiles
         public class LoginRequest
@@ -791,7 +632,6 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             public string? refresh_token { get; set; } = "";
             public int expires_in { get; set; }
             public string? id_token { get; set; } = ""; // Google lo usa
-            public string? scope { get; set; } // X lo usa
         }
         public class GoogleUserProfile
         {
@@ -810,26 +650,6 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             public string? email { get; set; } = ""; // Puede ser null
             public string? first_name { get; set; } = "";
             public string? last_name { get; set; } = "";
-        }
-        public class XUserV2Response // Para la respuesta de /2/users/me
-        {
-            public string? id { get; set; }
-            public string? name { get; set; } // Display name
-            public string? username { get; set; } // Handle
-            public string? email { get; set; } // Puede ser null
-            public string? profile_image_url { get; set; }
-            public string? created_at { get; set; }
-        }
-        public class XUserV2Container // El objeto 'data' que envuelve la respuesta de X
-        {
-            public XUserV2Response? data { get; set; }
-        }
-        public class XUserProfile // Clase simplificada para manejar datos de X
-        {
-            public string? id { get; set; }
-            public string? email { get; set; } = "";
-            public string? displayName { get; set; } = "";
-            public string? username { get; set; }
         }
         public class ChangePasswordRequest
         {
