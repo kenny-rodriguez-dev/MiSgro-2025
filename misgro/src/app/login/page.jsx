@@ -55,6 +55,10 @@ const CUENTAS_DEMO = [
   { rol: "Admin", email: "admin@misgro.test" },
 ];
 
+// El botón de Facebook solo se muestra si esta variable vale "true".
+// Meta exige verificar un negocio registrado para que pueda usarlo cualquier persona
+const FACEBOOK_ACTIVO = process.env.NEXT_PUBLIC_FACEBOOK_LOGIN === "true";
+
 const milagroGreen = "#009246";
 const milagroRed = "#ED1C24";
 
@@ -403,18 +407,20 @@ export default function LoginPage() {
             >
               <GoogleColorIcon />
             </IconButton>
-            <IconButton
-              aria-label="facebook login"
-              onClick={handleFacebookLogin}
-              sx={{
-                color: "#1877F2",
-                border: "1px solid #ddd",
-                "&:hover": { bgcolor: "grey.100" },
-                p: 0.8,
-              }}
-            >
-              <FacebookIcon sx={{ fontSize: "30px" }} />
-            </IconButton>
+            {FACEBOOK_ACTIVO && (
+              <IconButton
+                aria-label="facebook login"
+                onClick={handleFacebookLogin}
+                sx={{
+                  color: "#1877F2",
+                  border: "1px solid #ddd",
+                  "&:hover": { bgcolor: "grey.100" },
+                  p: 0.8,
+                }}
+              >
+                <FacebookIcon sx={{ fontSize: "30px" }} />
+              </IconButton>
+            )}
           </Box>
         </CardContent>
       </Card>

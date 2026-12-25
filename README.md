@@ -109,6 +109,7 @@ Las claves privadas van en `Proyecto_ecommerce/Proyecto_ecommerce/appsettings.Se
 * **Sin `Jwt:Key`**, la API crea una clave temporal en desarrollo. En producción es obligatoria.
 * **Sin `Email`**, la tienda funciona igual, pero no envía correos.
 * **Google y Facebook** necesitan claves propias y su dirección de retorno registrada en cada proveedor.
+* **El botón de Facebook** está oculto: Meta exige verificar un negocio para abrirlo al público. Para probarlo, agrega `NEXT_PUBLIC_FACEBOOK_LOGIN=true` a `misgro/.env.local`.
 
 Si la API está en otra dirección, crea `misgro/.env.local`:
 

@@ -19,7 +19,7 @@ const bloques = [
     titulo: "Qué datos se guardan",
     textos: [
       "Al registrarte: tu nombre, tu apellido, tu correo y tu contraseña cifrada.",
-      "Si entras con Google o Facebook: el nombre, el apellido y el correo de esa cuenta. MiSgro no recibe tu contraseña de Google ni de Facebook, y no publica nada en tu nombre.",
+      "Si entras con Google: el nombre, el apellido y el correo de tu cuenta. MiSgro no recibe tu contraseña de Google.",
       "Si haces un pedido de prueba: los datos de envío, de facturación y de contacto que escribas. De una tarjeta solo se guardan los cuatro últimos números y la fecha de vencimiento.",
       "En tu navegador se guarda tu sesión para que no tengas que entrar en cada página.",
     ],
@@ -39,13 +39,13 @@ const bloques = [
     ],
   },
   {
-    // El "id" permite enlazar directo a esta parte: /privacidad#borrar-datos (Facebook lo pide)
+    // El "id" permite enlazar directo a esta parte: /privacidad#borrar-datos
     id: "borrar-datos",
     titulo: "Cómo borrar tus datos",
     textos: [
       "1. Escribe a kennyrodriguezm2017@gmail.com con el asunto \"Borrar mis datos de MiSgro\", desde el mismo correo con el que entraste a la tienda.",
       "2. Se borrarán tu cuenta, tus pedidos y los datos que escribiste, y recibirás una respuesta cuando esté hecho.",
-      "3. Si entraste con Google o Facebook, también puedes quitar el permiso de MiSgro desde la configuración de esa cuenta.",
+      "3. Si entraste con Google, también puedes quitar el permiso de MiSgro desde la configuración de tu cuenta de Google.",
     ],
   },
   {
