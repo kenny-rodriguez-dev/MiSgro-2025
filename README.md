@@ -109,9 +109,20 @@ Las claves privadas van en `Proyecto_ecommerce/Proyecto_ecommerce/appsettings.Se
 * **Sin `Jwt:Key`**, la API crea una clave temporal en desarrollo. En producción es obligatoria.
 * **Sin `Email`**, la tienda funciona igual, pero no envía correos.
 * **Google y Facebook** necesitan claves propias y su dirección de retorno registrada en cada proveedor.
-* **El botón de Facebook** está oculto: Meta exige verificar un negocio para abrirlo al público. Para probarlo, agrega `NEXT_PUBLIC_FACEBOOK_LOGIN=true` a `misgro/.env.local`.
 
-Si la API está en otra dirección, crea `misgro/.env.local`:
+### El botón de Facebook
+
+En la demo dejé oculto el botón para entrar con Facebook. Meta solo permite abrirlo a todo el mundo si tienes un negocio registrado, y este es un proyecto personal. El código sigue en el proyecto y se puede probar en tu computadora:
+
+1. Crea el archivo `misgro/.env.local` si todavía no existe.
+2. Agrega esta línea: `NEXT_PUBLIC_FACEBOOK_LOGIN=true`
+3. Vuelve a ejecutar `npm run dev` y el botón va a aparecer en **Iniciar Sesión**.
+
+Para entrar de verdad necesitas crear tu propia aplicación en Meta y poner su clave en `appsettings.Secrets.json`.
+
+### Si la API está en otra dirección
+
+Escribe estas dos líneas en `misgro/.env.local`:
 
 ```
 NEXT_PUBLIC_API_URL=https://localhost:7223/api
