@@ -539,7 +539,7 @@ export default function AdminPage() {
     return <p className="mt-4 text-center">No tienes permisos de Admin.</p>;
   }
   return (
-    <section className="max-w-7xl mx-auto p-4 bg-white rounded shadow-sm">
+    <section className="max-w-7xl mx-auto p-4 sm:p-6 bg-white rounded-xl border border-borde">
       <Breadcrumb
         items={[
           { label: "Inicio", href: "/" },
@@ -551,37 +551,33 @@ export default function AdminPage() {
           Volver
         </Button>
       </div>
-      <Typography variant="h4" fontWeight="bold" textAlign="center" mb={4}>
+      <Typography variant="h4" component="h1" fontWeight="bold" mb={3} sx={{ fontSize: { xs: "1.5rem", sm: "2rem" } }}>
         Panel de Administración
       </Typography>
-      <Box className="mb-4 flex flex-wrap gap-4">
+      <Box className="mb-4 flex flex-wrap gap-2">
         <Button
           href="/admin/extrataxes"
-          variant="contained"
-          sx={{ backgroundColor: "#FFD700", color: "#000" }}
+          variant="outlined"
         >
-          Gestionar Impuestos Extra
+          Impuestos extra
         </Button>
         <Button
           href="/admin/globaldiscount"
-          variant="contained"
-          sx={{ backgroundColor: "#FFA500", color: "#000" }}
+          variant="outlined"
         >
-          Configurar Descuento Global
+          Descuento global
         </Button>
         <Button
           href="/admin/iva-envio"
-          variant="contained"
-          sx={{ backgroundColor: "#4CAF50", color: "#fff" }}
+          variant="outlined"
         >
-          IVA y Envío
+          IVA y envío
         </Button>
         <Button
-          variant="contained"
-          sx={{ backgroundColor: "#6A5ACD", color: "#fff" }}
+          variant="outlined"
           onClick={openImagesDialog}
         >
-          Configuración de Imágenes de Productos
+          Imágenes de productos
         </Button>
       </Box>
       {/* Diálogo para configurar imágenes */}
@@ -875,10 +871,10 @@ export default function AdminPage() {
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                          <Button onClick={() => handleEditProduct(p)} variant="contained" size="small" sx={{ backgroundColor: "#FCD34D" }}>Editar</Button>
-                          <Button onClick={() => handleDeleteProduct(p.id)} variant="contained" size="small" color="error">Borrar</Button>
+                          <Button onClick={() => handleEditProduct(p)} variant="outlined" size="small">Editar</Button>
+                          <Button onClick={() => handleDeleteProduct(p.id)} variant="outlined" size="small" color="error">Borrar</Button>
                           {p.imageUrl && (
-                            <Button onClick={() => handleDeleteImage(p.id)} variant="contained" size="small" sx={{ backgroundColor: "#6B7280", color: "#fff" }}>Img-</Button>
+                            <Button onClick={() => handleDeleteImage(p.id)} variant="outlined" size="small" color="inherit">Quitar imagen</Button>
                           )}
                         </Box>
                       </TableCell>
@@ -910,9 +906,9 @@ export default function AdminPage() {
                     <p><strong>Descuento:</strong> {displayDiscount}</p>
                   </div>
                   <div className="mt-3 pt-3 border-t flex flex-wrap gap-2">
-                    <Button onClick={() => handleEditProduct(p)} variant="contained" size="small" sx={{ backgroundColor: "#FCD34D" }}>Editar</Button>
-                    <Button onClick={() => handleDeleteProduct(p.id)} variant="contained" size="small" color="error">Borrar</Button>
-                    {p.imageUrl && <Button onClick={() => handleDeleteImage(p.id)} variant="contained" size="small" sx={{ backgroundColor: "#6B7280", color: "#fff" }}>Img-</Button>}
+                    <Button onClick={() => handleEditProduct(p)} variant="outlined" size="small">Editar</Button>
+                    <Button onClick={() => handleDeleteProduct(p.id)} variant="outlined" size="small" color="error">Borrar</Button>
+                    {p.imageUrl && <Button onClick={() => handleDeleteImage(p.id)} variant="outlined" size="small" color="inherit">Quitar imagen</Button>}
                   </div>
                 </div>
               );
@@ -1018,8 +1014,8 @@ export default function AdminPage() {
                       <TableCell>{c.id}</TableCell>
                       <TableCell>{c.name}</TableCell>
                       <TableCell>
-                        <Button variant="contained" sx={{ backgroundColor: "#FCD34D", mr: 1 }} onClick={() => { setEditCatId(c.id); setEditCatName(c.name); }}>Editar</Button>
-                        <Button variant="contained" color="error" onClick={() => handleDeleteCat(c.id)}>Borrar</Button>
+                        <Button variant="outlined" sx={{ mr: 1 }} onClick={() => { setEditCatId(c.id); setEditCatName(c.name); }}>Editar</Button>
+                        <Button variant="outlined" color="error" onClick={() => handleDeleteCat(c.id)}>Borrar</Button>
                       </TableCell>
                     </TableRow>
                   );
@@ -1056,8 +1052,8 @@ export default function AdminPage() {
                     <Typography variant="caption" color="text.secondary">ID: {c.id}</Typography>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="contained" size="small" sx={{ backgroundColor: "#FCD34D" }} onClick={() => { setEditCatId(c.id); setEditCatName(c.name); }}>Editar</Button>
-                    <Button variant="contained" size="small" color="error" onClick={() => handleDeleteCat(c.id)}>Borrar</Button>
+                    <Button variant="outlined" size="small" onClick={() => { setEditCatId(c.id); setEditCatName(c.name); }}>Editar</Button>
+                    <Button variant="outlined" size="small" color="error" onClick={() => handleDeleteCat(c.id)}>Borrar</Button>
                   </div>
                 </div>
               );

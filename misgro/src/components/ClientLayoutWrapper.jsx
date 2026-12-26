@@ -27,7 +27,7 @@ export default function ClientLayoutWrapper({ children }) {
   return (
     <>
       <NavBar />
-      <main className="flex-grow max-w-7xl mx-auto w-full p-4">
+      <main className="flex-grow max-w-7xl mx-auto w-full px-4 py-6">
         {children}
       </main>
       <Footer />

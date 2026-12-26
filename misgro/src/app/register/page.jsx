@@ -20,7 +20,7 @@ import {
 } from "@mui/material";
 
 // Colores personalizados de la página de login
-const milagroGreen = "#009246";
+const milagroGreen = "#008540";
 const milagroRed = "#ED1C24";
 
 // Animación de la página de login

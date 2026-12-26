@@ -10,12 +10,14 @@ import {
   CardContent,
   Typography,
   Button,
-  Divider,
   TextField,
   Snackbar,
   Alert,
 } from "@mui/material";
 import Breadcrumb from "../../../components/Breadcrumb";
+import ProductList from "../../../components/ProductList";
+import { calcularPrecio } from "../../../utils/precio";
+import { useAviso } from "../../../context/AvisoContext";
 import { AuthContext } from "../../../context/AuthContext";
 
 // Devuelve la dirección completa de una imagen del producto
@@ -25,14 +27,18 @@ export default function ProductDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const { cartItems, addToCart } = useContext(CartContext);
-  const { wishlistItems, addToWishlist } = useContext(WishlistContext);
+  const { wishlistItems, addToWishlist, removeFromWishlist } = useContext(WishlistContext);
   const { user } = useContext(AuthContext);
+  const { avisar, pedirSesion } = useAviso();
 
   const isAdmin = user && user.role === "Admin";
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [globalDiscountPercent, setGlobalDiscountPercent] = useState(0);
+
+  // Otros productos de la misma categoría
+  const [relacionados, setRelacionados] = useState([]);
 
   // Para imágenes adicionales
   const [extraImages, setExtraImages] = useState([]);
@@ -59,6 +65,7 @@ export default function ProductDetailPage() {
     fetchGlobalDiscount();
     fetchProduct(id);
     fetchImages(id);
+    fetchRelacionados(id);
   }, [id]);
 
   // Cargar descuento global
@@ -85,6 +92,19 @@ export default function ProductDetailPage() {
     setLoading(false);
   };
 
+  // Busca la categoría del producto y trae hasta cuatro productos más de ella
+  const fetchRelacionados = async (prodId) => {
+    try {
+      // Devuelve una lista con los números de sus categorías
+      const cats = await API.get(`/categories/productcat?productId=${prodId}`);
+      if (cats.data.length === 0) return setRelacionados([]);
+      const res = await API.get(`/categories/${cats.data[0]}/products`);
+      setRelacionados(res.data.filter((p) => String(p.id) !== String(prodId)).slice(0, 4));
+    } catch {
+      setRelacionados([]);
+    }
+  };
+
   // Cargar imágenes adicionales
   const fetchImages = async (prodId) => {
     try {
@@ -101,46 +121,29 @@ export default function ProductDetailPage() {
   const isInWishlist = product && wishlistItems.some((item) => item.id === product.id);
   const outOfStock = product && product.stock <= 0;
 
-  const handleAddToCart = () => {
-    if (!user) {
-      openSnack("Debes iniciar sesión para agregar al carrito.", "error");
-      return;
-    }
+  const handleAddToCart = async () => {
+    if (!user) return pedirSesion("Inicia sesión para agregar productos al carrito.");
     if (product && !isInCart && !outOfStock) {
-      addToCart(product, 1);
-      openSnack("Producto agregado al carrito.", "success");
+      await addToCart(product, 1);
+      avisar("Producto agregado al carrito.");
     }
   };
 
-  const handleAddToWishlist = () => {
-    if (!user) {
-      openSnack("Debes iniciar sesión para añadir a Favoritos.", "error");
-      return;
-    }
-    if (product && !isInWishlist) {
-      addToWishlist(product);
-      openSnack("Producto agregado a Favoritos.", "success");
+  const handleWishlist = async () => {
+    if (!user) return pedirSesion("Inicia sesión para guardar tus favoritos.");
+    if (isInWishlist) {
+      await removeFromWishlist(product.id);
+      avisar("Producto quitado de favoritos.");
+    } else {
+      await addToWishlist(product);
+      avisar("Producto guardado en favoritos.");
     }
   };
 
-  // Lógica de precio final
-  let finalPrice = 0;
-  let hasDiscount = false;
-  let discountLabel = "";
-
-  if (product) {
-    finalPrice = product.price;
-    if (globalDiscountPercent > 0) {
-      finalPrice -= finalPrice * (globalDiscountPercent / 100);
-      hasDiscount = true;
-      discountLabel = `-${globalDiscountPercent}% (Global)`;
-    } else if (product.isDiscountActive && product.discountPercent > 0) {
-      finalPrice -= finalPrice * (product.discountPercent / 100);
-      hasDiscount = true;
-      discountLabel = `-${product.discountPercent}%`;
-    }
-    if (finalPrice < 0) finalPrice = 0;
-  }
+  // Precio con el descuento ya aplicado
+  const { porcentaje, final: finalPrice } = product
+    ? calcularPrecio(product, globalDiscountPercent)
+    : { porcentaje: 0, final: 0 };
 
   // Subir imágenes
   const handleAddImages = async () => {
@@ -205,7 +208,16 @@ export default function ProductDetailPage() {
   };
 
   if (loading) {
-    return <p className="text-center text-gray-500 mt-8">Cargando producto...</p>;
+    return (
+      <div className="grid animate-pulse gap-8 md:grid-cols-2" aria-busy="true" aria-label="Cargando producto">
+        <div className="aspect-square rounded-2xl bg-borde" />
+        <div className="space-y-4 pt-4">
+          <div className="h-8 w-3/4 rounded bg-borde" />
+          <div className="h-6 w-1/4 rounded bg-borde" />
+          <div className="h-24 rounded bg-borde" />
+        </div>
+      </div>
+    );
   }
 
   if (!product) {
@@ -248,234 +260,159 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4">
+    <div>
       <Breadcrumb
         items={[
           { label: "Inicio", href: "/" },
           { label: "Productos", href: "/products" },
-          { label: "Detalle", href: `/products/${id}` },
+          { label: product.name },
         ]}
       />
 
-      <Card className="shadow-md">
-        <CardContent>
-          <Typography variant="h6" fontWeight="bold" mb={2}>
-            Detalle de Producto
-          </Typography>
-          <Divider className="mb-4" />
-
-          {/* Diseño: imagen principal + resto en cascada */}
-          <div className="flex flex-col md:flex-row gap-6">
-            {/* Columna Izquierda: imagen principal y extraImages */}
-            <div className="w-full md:w-1/3 flex flex-col gap-4">
-              {/* Imagen principal */}
-              <img
-                src={getImageUrl(mainImageUrl)}
-                alt={product.name}
-                className="w-full h-auto object-cover rounded shadow"
-              />
-
-              {/* Cascada de imágenes extra */}
-              {extraImages.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {extraImages.map((img) => (
-                    <div key={img.id} className="relative">
-                      <img
-                        src={getImageUrl(img.imageUrl)}
-                        alt={`Extra-${img.id}`}
-                        className="w-20 h-20 object-cover rounded hover:opacity-80 cursor-pointer"
-                        onClick={() => handleClickExtraImage(img.imageUrl)}
-                      />
-                      {isAdmin && (
-                        <Button
-                          variant="outlined"
-                          color="error"
-                          size="small"
-                          style={{
-                            position: "absolute",
-                            top: "0",
-                            right: "0",
-                            minWidth: "40px",
-                            padding: "2px 4px",
-                          }}
-                          onClick={() => handleDeleteImage(img.id)}
-                        >
-                          X
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Columna Derecha: información del producto */}
-            <div className="flex-1">
-              <Typography
-                variant="h5"
-                fontWeight="bold"
-                mb={2}
-                style={{
-                  whiteSpace: "pre-wrap",
-                  wordBreak: "break-word",
-                  overflowWrap: "break-word",
-                }}
-              >
-                {product.name}
-              </Typography>
-
-              {/* Descripción opcional (shortDescription) con la misma lógica que la descripción larga */}
-              {product.shortDescription && (
-                <div
-                  style={{
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                    overflowWrap: "break-word",
-                    lineHeight: "1.6",
-                    textAlign: "justify",
-                  }}
-                  className="mb-4"
-                  dangerouslySetInnerHTML={{ __html: product.shortDescription }}
-                />
-              )}
-
-              {/* Descripción larga */}
-              <div
-                style={{
-                  whiteSpace: "pre-wrap",
-                  wordBreak: "break-word",
-                  overflowWrap: "break-word",
-                  lineHeight: "1.6",
-                  textAlign: "justify",
-                }}
-                className="mb-4"
-                dangerouslySetInnerHTML={{ __html: product.description }}
-              />
-
-              {hasDiscount ? (
-                <div className="my-2">
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ textDecoration: "line-through", mr: 1 }}
+      <div className="mt-6 grid gap-8 md:grid-cols-2 lg:gap-14">
+        {/* Imagen principal y, debajo, las demás imágenes */}
+        <div>
+          <img
+            src={getImageUrl(mainImageUrl)}
+            alt={product.name}
+            className="aspect-square w-full rounded-2xl border border-borde bg-white object-cover"
+          />
+          {extraImages.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-3">
+              {/* La primera miniatura permite volver a la imagen original */}
+              {[{ id: "principal", imageUrl: product.imageUrl }, ...extraImages].map((img) => (
+                <div key={img.id} className="relative">
+                  <button
+                    onClick={() => handleClickExtraImage(img.imageUrl)}
+                    aria-label="Ver esta imagen"
+                    className={`block h-20 w-20 cursor-pointer overflow-hidden rounded-lg border-2 ${
+                      img.imageUrl === mainImageUrl ? "border-verde" : "border-borde"
+                    }`}
                   >
-                    ${product.price.toFixed(2)}
-                  </Typography>
-                  <Typography variant="h6" fontWeight="bold" color="green" component="span">
-                    ${finalPrice.toFixed(2)}
-                  </Typography>
-                  <span className="text-sm text-red-600 ml-2">{discountLabel}</span>
-                </div>
-              ) : (
-                <Typography variant="h6" fontWeight="bold" color="green" mb={2}>
-                  ${product.price.toFixed(2)}
-                </Typography>
-              )}
-
-              <Typography variant="body2" sx={{ mb: 2 }}>
-                Stock: {product.stock}
-                {outOfStock && " (Sin stock)"}
-              </Typography>
-
-              <div className="flex flex-wrap gap-4">
-                <Button
-                  onClick={handleAddToCart}
-                  disabled={isInCart || outOfStock}
-                  variant="contained"
-                  color="primary"
-                  sx={{ textTransform: "none", fontWeight: "bold" }}
-                >
-                  {outOfStock ? "Sin stock" : isInCart ? "En Carrito" : "Agregar al Carrito"}
-                </Button>
-                <Button
-                  onClick={handleAddToWishlist}
-                  disabled={isInWishlist}
-                  variant="contained"
-                  color="success"
-                  sx={{ textTransform: "none", fontWeight: "bold" }}
-                >
-                  {isInWishlist ? "En Favoritos" : "Agregar a Favoritos"}
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          <Divider className="my-4" />
-
-          {/* ADMIN: Sección para subir imágenes adicionales */}
-          {isAdmin && (
-            <div className="mb-4 bg-gray-50 p-3 rounded">
-              <Typography variant="subtitle1" fontWeight="bold" mb={1}>
-                Subir Imágenes Adicionales
-              </Typography>
-              <div className="flex flex-col gap-2 md:flex-row md:items-center">
-                <div className="flex-1">
-                  <TextField
-                    label="URLs de imagen (una por línea o separadas por coma)"
-                    multiline
-                    rows={2}
-                    value={urls}
-                    onChange={(e) => setUrls(e.target.value)}
-                    fullWidth
-                    variant="outlined"
-                    sx={{ backgroundColor: "#fff", borderRadius: 1 }}
-                  />
-                </div>
-                <div>
-                  <Button variant="outlined" component="label" sx={{ mx: 2 }}>
-                    Seleccionar Archivos
-                    <input
-                      hidden
-                      multiple
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        if (e.target.files) {
-                          setFileList(Array.from(e.target.files));
-                        }
-                      }}
-                    />
-                  </Button>
-                  {fileList.length > 0 && (
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      ({fileList.length} archivo(s) seleccionados)
-                    </Typography>
+                    <img src={getImageUrl(img.imageUrl)} alt="" className="h-full w-full object-cover" />
+                  </button>
+                  {isAdmin && img.id !== "principal" && (
+                    <button
+                      onClick={() => handleDeleteImage(img.id)}
+                      aria-label="Eliminar imagen"
+                      className="absolute -right-2 -top-2 h-6 w-6 cursor-pointer rounded-full bg-[#d3161d] text-xs font-bold text-white"
+                    >
+                      X
+                    </button>
                   )}
                 </div>
-              </div>
-              <div className="flex mt-2 gap-2">
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleAddImages}
-                >
-                  Subir
-                </Button>
-                {(fileList.length > 0 || urls.trim() !== "") && (
-                  <Button
-                    variant="outlined"
-                    color="secondary"
-                    onClick={handleCancelImagesUpload}
-                  >
-                    Cancelar
-                  </Button>
-                )}
-              </div>
+              ))}
             </div>
           )}
+        </div>
 
-          {/* Botón Volver a Productos */}
-          <div className="text-right">
-            <Button
-              variant="outlined"
-              color="secondary"
-              onClick={() => router.push("/products")}
-            >
-              Volver a Productos
-            </Button>
+        {/* Información y botones de compra */}
+        <div className="md:py-4">
+          <h1 className="text-2xl font-bold leading-tight break-words sm:text-3xl">{product.name}</h1>
+          {product.shortDescription && (
+            <div
+              className="descripcion mt-2 text-suave sm:text-lg"
+              dangerouslySetInnerHTML={{ __html: product.shortDescription }}
+            />
+          )}
+
+          <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className={`text-3xl font-bold ${porcentaje > 0 ? "text-precio" : ""}`}>${finalPrice.toFixed(2)}</span>
+            {porcentaje > 0 && (
+              <>
+                <s className="text-lg text-suave">${product.price.toFixed(2)}</s>
+                <span className="rounded-md bg-[#d3161d] px-2 py-1 text-sm font-semibold text-white">-{porcentaje}%</span>
+              </>
+            )}
+          </p>
+          <p className="mt-2 text-sm text-suave">
+            {outOfStock ? "Agotado por ahora" : product.stock <= 5 ? `Últimas ${product.stock} unidades` : `${product.stock} disponibles`}
+          </p>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <button onClick={handleAddToCart} disabled={isInCart || outOfStock} className="btn-primary">
+              {outOfStock ? "Sin stock" : isInCart ? "En el carrito" : "Agregar al carrito"}
+            </button>
+            <button onClick={handleWishlist} aria-pressed={Boolean(isInWishlist)} className="btn-secondary">
+              {isInWishlist ? "Quitar de favoritos" : "Guardar en favoritos"}
+            </button>
           </div>
-        </CardContent>
-      </Card>
+
+          <div
+            className="descripcion mt-8 border-t border-borde pt-6"
+            dangerouslySetInnerHTML={{ __html: product.description }}
+          />
+        </div>
+      </div>
+
+      {/* ADMIN: Sección para subir imágenes adicionales */}
+      {isAdmin && (
+        <div className="mt-12 rounded-xl border border-gray-200 bg-white p-5 text-gray-800">
+          <Typography variant="subtitle1" fontWeight="bold" mb={1}>
+            Subir Imágenes Adicionales
+          </Typography>
+          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+            <div className="flex-1">
+              <TextField
+                label="URLs de imagen (una por línea o separadas por coma)"
+                multiline
+                rows={2}
+                value={urls}
+                onChange={(e) => setUrls(e.target.value)}
+                fullWidth
+                variant="outlined"
+                sx={{ backgroundColor: "#fff", borderRadius: 1 }}
+              />
+            </div>
+            <div>
+              <Button variant="outlined" component="label" sx={{ mx: 2 }}>
+                Seleccionar Archivos
+                <input
+                  hidden
+                  multiple
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    if (e.target.files) {
+                      setFileList(Array.from(e.target.files));
+                    }
+                  }}
+                />
+              </Button>
+              {fileList.length > 0 && (
+                <Typography variant="body2" sx={{ mt: 1 }}>
+                  ({fileList.length} archivo(s) seleccionados)
+                </Typography>
+              )}
+            </div>
+          </div>
+          <div className="flex mt-2 gap-2">
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleAddImages}
+            >
+              Subir
+            </Button>
+            {(fileList.length > 0 || urls.trim() !== "") && (
+              <Button
+                variant="outlined"
+                color="secondary"
+                onClick={handleCancelImagesUpload}
+              >
+                Cancelar
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {relacionados.length > 0 && (
+        <section className="mt-16">
+          <h2 className="mb-5 text-xl font-bold sm:text-2xl">También te puede interesar</h2>
+          <ProductList products={relacionados} descuentoGlobal={globalDiscountPercent} />
+        </section>
+      )}
 
       <Snackbar
         open={snackOpen}

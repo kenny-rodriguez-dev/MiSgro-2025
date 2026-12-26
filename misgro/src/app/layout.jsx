@@ -2,6 +2,7 @@ import "./globals.css";
 import { AuthProvider } from "../context/AuthContext";
 import { CartProvider } from "../context/CartContext";
 import { WishlistProvider } from "../context/WishlistContext";
+import { AvisoProvider } from "../context/AvisoContext";
 import ThemeProvider from "./theme-provider";
 // 1. Importar el nuevo componente wrapper de cliente.
 import ClientLayoutWrapper from "../components/ClientLayoutWrapper";
@@ -9,7 +10,7 @@ import ClientLayoutWrapper from "../components/ClientLayoutWrapper";
 // La metadata se mantiene aquí, ya que este es un Componente de Servidor.
 export const metadata = {
   title: "MiSgro",
-  description: "Tienda Online con Next.js y .NET",
+  description: "Tienda en línea de demostración con catálogo, carrito, pedidos y panel de administración. Hecha con Next.js y ASP.NET Core.",
 };
 
 export default function RootLayout({ children }) {
@@ -22,7 +23,7 @@ export default function RootLayout({ children }) {
           href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
         />
       </head>
-      <body className="text-gray-800 min-h-screen flex flex-col font-sans">
+      <body className="min-h-screen flex flex-col font-sans">
         <ThemeProvider>
           <AuthProvider>
             <CartProvider>
@@ -30,9 +31,11 @@ export default function RootLayout({ children }) {
                 {/* 2. Usar el wrapper para envolver el contenido. */}
                 {/* Los hijos (children) se pasarán al wrapper, que los renderizará */}
                 {/* junto con la NavBar y el Footer en el cliente. */}
-                <ClientLayoutWrapper>
-                  {children}
-                </ClientLayoutWrapper>
+                <AvisoProvider>
+                  <ClientLayoutWrapper>
+                    {children}
+                  </ClientLayoutWrapper>
+                </AvisoProvider>
               </WishlistProvider>
             </CartProvider>
           </AuthProvider>

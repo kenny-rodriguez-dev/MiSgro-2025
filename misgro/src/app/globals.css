@@ -1,59 +1,123 @@
 @import "tailwindcss";
 
+/* Colores de la tienda. Cada nombre se usa como clase: bg-superficie, text-suave, border-borde... */
+:root {
+  --fondo: #f6f7f5;
+  --superficie: #ffffff;
+  --texto: #1b2420;
+  --suave: #5b6660;
+  --borde: #e1e5e1;
+  --verde: #008540;
+  --rojo: #ed1c24;
+  --precio: #008540;
+}
+
+/* Los mismos colores cuando está activo el modo oscuro */
+.dark-mode {
+  --fondo: #101613;
+  --superficie: #1a221e;
+  --texto: #f2f5f3;
+  --suave: #a9b5ae;
+  --borde: #2d3832;
+  --precio: #4cc986;
+}
+
+/* Los cuadros blancos de formularios y tablas siguen claros en modo oscuro, así que usan los colores claros */
+.dark-mode .bg-white,
+.dark-mode .bg-gray-50,
+.dark-mode .MuiPaper-root {
+  --fondo: #f6f7f5;
+  --superficie: #ffffff;
+  --texto: #1b2420;
+  --suave: #5b6660;
+  --borde: #e1e5e1;
+  --precio: #008540;
+}
+.dark-mode .bg-white,
+.dark-mode .bg-gray-50 {
+  color: var(--texto);
+}
+
+@theme inline {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-borde: var(--borde);
+  --color-verde: var(--verde);
+  --color-rojo: var(--rojo);
+  --color-precio: var(--precio);
+}
+
 @layer base {
-  body {
-    /* Estilos para el modo claro (por defecto) */
-    background-color: #f3f4f6; /* gray-100 */
-    color: #1f2937; /* gray-800 */
-    
-    /* MANCHAS MÁS NOTORIAS: Aumentado el tamaño a 3px y la opacidad a 0.15 */
-    background-image: repeating-radial-gradient(circle, rgba(0, 0, 0, 0.15) 0, rgba(0, 0, 0, 0.15) 2px, transparent 2px, transparent 40px);
-    
-    /* Propiedades comunes */
-    background-size: 40px 40px;
-    background-position: center;
-    background-attachment: fixed; /* Mantiene el fondo fijo durante el scroll */
-    transition: background-color 0.4s ease, color 0.4s ease;
+  /* Color de los bordes cuando una clase no indica otro */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--borde);
   }
 
-  /*
-    Modo oscuro:
-    Cuando <body> tenga la clase "dark-mode",
-    cambia fondo, texto y el color de las manchas.
-  */
-  .dark-mode {
-    background-color: #111827 !important; /* gray-900 */
-    color: #f9fafb !important; /* gray-50 */
+  body {
+    background-color: var(--fondo);
+    color: var(--texto);
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
 
-    /* MANCHAS MÁS NOTORIAS: Aumentado el tamaño a 3px y la opacidad a 0.15 */
-    background-image: repeating-radial-gradient(circle, rgba(255, 255, 255, 0.15) 0, rgba(255, 255, 255, 0.15) 2px, transparent 2px, transparent 40px) !important;
+  /* Marca visible para quien navega con el teclado */
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--verde);
+    outline-offset: 2px;
   }
 }
 
-/* Botones de la portada: verde para la acción principal y borde verde para la secundaria */
 @layer components {
+  /* Verde para la acción principal y borde verde para la secundaria */
   .btn-primary,
   .btn-secondary {
     display: inline-block;
     padding: 0.625rem 1.5rem;
     border-radius: 0.5rem;
     font-weight: 600;
-    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   }
   .btn-primary {
-    background-color: #009246;
-    border: 2px solid #009246;
+    background-color: var(--verde);
+    border: 2px solid var(--verde);
     color: #ffffff;
   }
   .btn-secondary {
     background-color: transparent;
-    border: 2px solid #009246;
-    color: #009246;
+    border: 2px solid var(--precio);
+    color: var(--precio);
   }
   .btn-primary:hover,
   .btn-secondary:hover {
-    background-color: #ed1c24;
-    border-color: #ed1c24;
+    background-color: var(--rojo);
+    border-color: var(--rojo);
     color: #ffffff;
+  }
+  .btn-primary:disabled {
+    background-color: var(--borde);
+    border-color: var(--borde);
+    color: var(--suave);
+    cursor: not-allowed;
+  }
+
+  /* Texto de la descripción que escribe el administrador */
+  .descripcion {
+    line-height: 1.7;
+    overflow-wrap: break-word;
+  }
+  .descripcion p {
+    margin-bottom: 0.75rem;
+  }
+  .descripcion ul,
+  .descripcion ol {
+    padding-left: 1.25rem;
+    list-style: disc;
   }
 }

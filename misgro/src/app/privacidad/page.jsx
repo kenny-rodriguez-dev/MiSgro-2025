@@ -68,7 +68,7 @@ export default function PrivacidadPage() {
         {/* Recorre la lista de arriba y dibuja cada bloque */}
         {bloques.map((bloque) => (
           <div key={bloque.titulo} id={bloque.id} className="mb-6 scroll-mt-24">
-            <h2 className="text-xl font-semibold mb-2 text-[#009246]">{bloque.titulo}</h2>
+            <h2 className="text-xl font-semibold mb-2 text-[#008540]">{bloque.titulo}</h2>
             {bloque.textos.map((texto) => (
               <p key={texto} className="mb-2 leading-relaxed">{texto}</p>
             ))}

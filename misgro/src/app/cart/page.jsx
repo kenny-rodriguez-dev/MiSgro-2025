@@ -31,7 +31,7 @@ import { RemoveCircle, AddCircle, Delete, UnfoldMore } from "@mui/icons-material
 import Breadcrumb from "../../components/Breadcrumb";
 
 // Definición de colores para consistencia
-const milagroGreen = "#009246";
+const milagroGreen = "#008540";
 const milagroRed = "#ED1C24";
 
 function limitTextWordsAndChars(str, maxWords, maxChars) {
@@ -167,14 +167,14 @@ export default function CartPage() {
 
     const OrderSummary = () => (
         <div className="bg-white rounded-lg shadow-md p-6">
-            <Typography variant="h6" className="font-medium text-gray-900 mb-4">Resumen del Pedido</Typography>
+            <Typography variant="h6" className="font-medium text-gray-900 mb-4">Resumen del pedido</Typography>
             <dl className="space-y-4">
-                <div className="flex items-center justify-between"><dt className="text-sm text-gray-600">Subtotal (c/desc.)</dt><dd className="text-sm font-medium text-gray-900">${subtotal.toFixed(2)}</dd></div>
+                <div className="flex items-center justify-between"><dt className="text-sm text-gray-600">Subtotal</dt><dd className="text-sm font-medium text-gray-900">${subtotal.toFixed(2)}</dd></div>
                 <div className="border-t border-gray-200 pt-4 flex items-center justify-between"><dt className="text-sm text-gray-600">IVA ({taxRate}%)</dt><dd className="text-sm font-medium text-gray-900">${taxAmount.toFixed(2)}</dd></div>
                 {extraTaxes.map(et => (<div key={et.id} className="flex items-center justify-between"><dt className="text-sm text-gray-600">{et.name} {et.isPercentage && `(${et.value}%)`}</dt><dd className="text-sm font-medium text-gray-900">+${(et.isPercentage ? subtotal * (et.value / 100) : et.value).toFixed(2)}</dd></div>))}
-                <div className="border-t border-gray-200 pt-4 flex items-center justify-between"><dt className="text-sm text-gray-600">Coste de Envío</dt><dd className="text-sm font-medium text-gray-900">${shippingCost.toFixed(2)}</dd></div>
+                <div className="border-t border-gray-200 pt-4 flex items-center justify-between"><dt className="text-sm text-gray-600">Envío</dt><dd className="text-sm font-medium text-gray-900">${shippingCost.toFixed(2)}</dd></div>
                 <Divider />
-                <div className="flex items-center justify-between text-base font-medium text-gray-900"><dt>Total del Pedido</dt><dd>${total.toFixed(2)}</dd></div>
+                <div className="flex items-center justify-between text-base font-medium text-gray-900"><dt>Total</dt><dd>${total.toFixed(2)}</dd></div>
             </dl>
         </div>
     );
@@ -191,18 +191,15 @@ export default function CartPage() {
     );
 
     return (
-        <div className="bg-gray-50 min-h-screen">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div>
+            <div>
                 <Breadcrumb items={[{ label: "Inicio", href: "/" }, { label: "Carrito" }]} />
 
                 {cartItems.length === 0 ? (
-                    <div className="flex items-center justify-center" style={{minHeight: '70vh'}}>
-                        <div className="text-center">
-                            <Typography variant="h5" className="font-semibold text-gray-800">Tu carrito está vacío</Typography>
-                            <Button variant="contained" className="mt-8" onClick={() => router.push('/')} sx={{ backgroundColor: milagroGreen, color: 'white', '&:hover': { backgroundColor: milagroRed } }}>
-                                Ver productos
-                            </Button>
-                        </div>
+                    <div className="mt-6 rounded-xl border border-borde bg-superficie p-10 text-center">
+                        <p className="font-semibold">Tu carrito está vacío.</p>
+                        <p className="mt-1 text-suave">Agrega productos y vuelve para terminar la compra.</p>
+                        <button onClick={() => router.push('/products')} className="btn-primary mt-5">Ver productos</button>
                     </div>
                 ) : (
                     <div className="mt-8 lg:grid lg:grid-cols-12 lg:items-start gap-x-12">

@@ -2,112 +2,96 @@
 
 import { useContext } from "react";
 import Link from "next/link";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
+import { AuthContext } from "../context/AuthContext";
 import { CartContext } from "../context/CartContext";
 import { WishlistContext } from "../context/WishlistContext";
+import { useAviso } from "../context/AvisoContext";
+import { calcularPrecio } from "../utils/precio";
 import { urlImagen } from "../services/api";
 
-import { Card, CardContent, CardMedia, Typography, Button } from "@mui/material";
-
-export default function ProductCard({ product }) {
+// Tarjeta de producto. Es la misma en la portada, el catálogo y los productos relacionados
+export default function ProductCard({ product, descuentoGlobal = 0 }) {
+  const { user } = useContext(AuthContext);
   const { cartItems, addToCart } = useContext(CartContext);
-  const { wishlistItems, addToWishlist } = useContext(WishlistContext);
+  const { wishlistItems, addToWishlist, removeFromWishlist } = useContext(WishlistContext);
+  const { avisar, pedirSesion } = useAviso();
 
-  const isInCart = cartItems.some((item) => item.id === product.id);
-  const isInWishlist = wishlistItems.some((item) => item.id === product.id);
-  const outOfStock = product.stock <= 0;
+  const enCarrito = cartItems.some((item) => item.id === product.id);
+  const enFavoritos = wishlistItems.some((item) => item.id === product.id);
+  const agotado = product.stock <= 0;
+  const { porcentaje, final } = calcularPrecio(product, descuentoGlobal);
 
-  let finalPrice = product.price;
-  if (product.isDiscountActive && product.discountPercent > 0) {
-    finalPrice = finalPrice - (finalPrice * (product.discountPercent / 100));
-  }
-
-  const handleAddToCart = () => {
-    if (!isInCart && !outOfStock) {
-      addToCart(product, 1);
-    }
+  const agregarAlCarrito = async () => {
+    if (!user) return pedirSesion("Inicia sesión para agregar productos al carrito.");
+    await addToCart(product, 1);
+    avisar("Producto agregado al carrito.");
   };
 
-  const handleAddToWishlist = () => {
-    if (!isInWishlist) {
-      addToWishlist(product);
+  const cambiarFavorito = async () => {
+    if (!user) return pedirSesion("Inicia sesión para guardar tus favoritos.");
+    if (enFavoritos) {
+      await removeFromWishlist(product.id);
+      avisar("Producto quitado de favoritos.");
+    } else {
+      await addToWishlist(product);
+      avisar("Producto guardado en favoritos.");
     }
   };
-
-  // Dirección completa de la imagen (o el dibujo de "sin imagen")
-  const getImageSrc = () => urlImagen(product.imageUrl);
 
   return (
-    <Card
-      sx={{
-        boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
-        borderRadius: "8px",
-      }}
-    >
-      <CardMedia
-        component="img"
-        image={getImageSrc()}
-        alt={product.name}
-        sx={{
-          height: 180,
-          objectFit: "cover",
-        }}
-      />
-      <CardContent>
-        <Typography variant="h6" sx={{ fontWeight: "bold", mb: 1 }}>
-          {product.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {product.description}
-        </Typography>
+    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-borde bg-superficie transition-shadow hover:shadow-lg">
+      <Link href={`/products/${product.id}`} className="block aspect-square overflow-hidden">
+        <img
+          src={urlImagen(product.imageUrl)}
+          alt=""
+          loading="lazy"
+          className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${agotado ? "opacity-50 grayscale" : ""}`}
+        />
+      </Link>
 
-        {product.isDiscountActive && product.discountPercent > 0 ? (
-          <div className="mb-2">
-            <Typography variant="caption" color="error">
-              -{product.discountPercent}%
-            </Typography>
-            <Typography variant="caption" sx={{ textDecoration: "line-through", ml: 1 }}>
-              ${product.price}
-            </Typography>
-            <Typography variant="subtitle1" color="success.main" sx={{ fontWeight: "bold" }}>
-              ${finalPrice.toFixed(2)}
-            </Typography>
-          </div>
-        ) : (
-          <Typography variant="subtitle1" sx={{ fontWeight: "bold", mb: 1 }}>
-            ${product.price}
-          </Typography>
+      {(porcentaje > 0 || agotado) && (
+        <span className={`absolute left-2 top-2 rounded-md px-2 py-1 text-xs font-semibold text-white sm:left-3 sm:top-3 ${agotado ? "bg-gray-700" : "bg-[#d3161d]"}`}>
+          {agotado ? "Agotado" : `-${porcentaje}%`}
+        </span>
+      )}
+
+      <button
+        onClick={cambiarFavorito}
+        aria-pressed={enFavoritos}
+        aria-label={enFavoritos ? `Quitar ${product.name} de favoritos` : `Guardar ${product.name} en favoritos`}
+        className="absolute right-2 top-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-gray-700 shadow-sm transition-colors hover:text-rojo sm:right-3 sm:top-3"
+      >
+        {enFavoritos ? <FavoriteIcon fontSize="small" className="text-rojo" /> : <FavoriteBorderIcon fontSize="small" />}
+      </button>
+
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <h3 className="text-sm font-semibold leading-snug sm:text-base">
+          <Link href={`/products/${product.id}`} className="line-clamp-2 transition-colors hover:text-rojo">
+            {product.name}
+          </Link>
+        </h3>
+        {product.shortDescription && (
+          <div
+            className="mt-1 line-clamp-2 text-xs text-suave sm:text-sm"
+            dangerouslySetInnerHTML={{ __html: product.shortDescription }}
+          />
         )}
-
-        <Typography variant="body2" sx={{ mb: 1 }}>
-          Stock: {product.stock}
-        </Typography>
-
-        <div className="flex gap-2">
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleAddToCart}
-            disabled={isInCart || outOfStock}
-            sx={{ textTransform: "none", fontWeight: "bold" }}
+        <div className="mt-auto pt-3">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className={`text-lg font-bold ${porcentaje > 0 ? "text-precio" : ""}`}>${final.toFixed(2)}</span>
+            {porcentaje > 0 && <s className="text-sm text-suave">${product.price.toFixed(2)}</s>}
+          </p>
+          <button
+            onClick={agregarAlCarrito}
+            disabled={enCarrito || agotado}
+            className="btn-primary mt-3 w-full px-2! py-1.5! text-sm"
           >
-            {outOfStock ? "Sin stock" : isInCart ? "En Carrito" : "Agregar"}
-          </Button>
-
-          <Button
-            variant="outlined"
-            color="secondary"
-            onClick={handleAddToWishlist}
-            disabled={isInWishlist}
-            sx={{ textTransform: "none", fontWeight: "bold" }}
-          >
-            {isInWishlist ? "En Wishlist" : "Favorito"}
-          </Button>
+            {agotado ? "Sin stock" : enCarrito ? "En el carrito" : "Agregar"}
+          </button>
         </div>
-
-        <Link href={`/products/${product.id}`} className="text-blue-500 mt-2 inline-block">
-          Ver Detalles
-        </Link>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }

@@ -21,6 +21,7 @@ import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
 import MenuIcon from '@mui/icons-material/Menu';
+import Badge from "@mui/material/Badge";
 import CloseIcon from '@mui/icons-material/Close'; // <-- Icono añadido
 
 /**
@@ -123,9 +124,9 @@ export default function NavBar() {
   const isNormalUser = user && !isAdmin && !isSupervisor;
 
   // --- Clases de Estilo ---
-  const headerBg = darkMode ? "bg-black" : "bg-white";
-  const textColor = darkMode ? "text-white" : "text-black";
-  const borderColor = darkMode ? "border-gray-700" : "border-gray-200";
+  const headerBg = "bg-superficie";
+  const textColor = "text-texto";
+  const borderColor = "border-borde";
   const hoverRed = "hover:text-[#ED1C24]";
   const activeRed = "text-[#ED1C24]";
 
@@ -137,7 +138,7 @@ export default function NavBar() {
 
   // --- Renderizado de Enlaces del Menú de Cuenta ---
   const renderRoleLinks = (isMobile = false) => {
-    const linkStyle = isMobile ? mobileLinkClass : `w-full text-left px-4 py-2 text-sm rounded ${darkMode ? 'text-gray-200' : 'text-gray-700'} ${hoverRed} transition-colors duration-300 flex items-center`;
+    const linkStyle = isMobile ? mobileLinkClass : `w-full text-left px-4 py-2 text-sm rounded text-texto ${hoverRed} transition-colors duration-300 flex items-center`;
 
     const createLink = (href, text) => (
       <Link href={href} onClick={closeAllMenus} className={linkStyle}>
@@ -163,7 +164,7 @@ export default function NavBar() {
             {createLink("/admin/analysis", "Métricas")}
           </>
         )}
-        {isAdmin && createLink("/admin", "Admin Prods")}
+        {isAdmin && createLink("/admin", "Panel de administración")}
       </>
     );
   };
@@ -172,15 +173,15 @@ export default function NavBar() {
     <header>
       <nav
         ref={mobileMenuRef}
-        className={`fixed top-0 left-0 w-full z-30 ${headerBg} ${textColor} shadow-md transition-colors duration-300`}
+        className={`fixed top-0 left-0 w-full z-30 ${headerBg} ${textColor} border-b border-borde transition-colors duration-300`}
       >
-        <div className="container mx-auto px-4 flex items-center justify-between py-2">
+        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between py-2">
           {/* IZQUIERDA: Logo + Enlaces directos (Desktop) */}
           <div className="flex items-center gap-4 flex-shrink-0">
             <Link href="/" onClick={closeAllMenus} className="flex-shrink-0">
               <Image
                 src="/logo.png"
-                alt="Logo Mi E-commerce"
+                alt="MiSgro"
                 width={150}
                 height={40}
                 priority
@@ -195,7 +196,7 @@ export default function NavBar() {
               {isAdmin && (
                 <Link href="/admin" className={getLinkClassName("/admin")}>
                   <AdminPanelSettingsIcon />
-                  <span>Admin Prods</span>
+                  <span>Administrar</span>
                 </Link>
               )}
             </div>
@@ -209,13 +210,9 @@ export default function NavBar() {
                 placeholder="Buscar productos..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className={`px-4 py-2 w-full rounded-md border focus:outline-none focus:border-red-500 transition-colors duration-300 ${
-                  darkMode
-                    ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400'
-                    : 'bg-gray-100 border-gray-300 text-black'
-                }`}
+                className={`px-4 py-2 w-full rounded-md border focus:outline-none focus:border-verde transition-colors duration-300 bg-fondo border-borde text-texto placeholder:text-suave`}
               />
-              <button type="submit" className={`absolute right-3 top-1/2 -translate-y-1/2 ${darkMode ? 'text-white' : 'text-gray-600'} ${hoverRed} cursor-pointer`}>
+              <button type="submit" className={`absolute right-3 top-1/2 -translate-y-1/2 text-suave ${hoverRed} cursor-pointer`}>
                 <SearchIcon />
               </button>
             </div>
@@ -227,7 +224,7 @@ export default function NavBar() {
             <button
               onClick={toggleTheme}
               className={`p-2 rounded-full transition-colors duration-300 cursor-pointer ${hoverRed}`}
-              aria-label="Toggle dark mode"
+              aria-label={darkMode ? "Usar modo claro" : "Usar modo oscuro"}
             >
               {darkMode ? <Brightness7Icon /> : <Brightness4Icon />}
             </button>
@@ -237,12 +234,12 @@ export default function NavBar() {
               {user ? (
                 <>
                   <Link href="/wishlist" className={getLinkClassName("/wishlist")} title="Favoritos">
-                    <FavoriteBorderIcon />
-                    <span className="hidden lg:inline">Favoritos ({wishlistItems.length})</span>
+                    <Badge badgeContent={wishlistItems.length} color="secondary"><FavoriteBorderIcon /></Badge>
+                    <span className="hidden lg:inline ml-1">Favoritos</span>
                   </Link>
                   <Link href="/cart" className={getLinkClassName("/cart")} title="Carrito">
-                    <ShoppingCartIcon />
-                    <span className="hidden lg:inline">Carrito ({cartItems.length})</span>
+                    <Badge badgeContent={cartItems.length} color="secondary"><ShoppingCartIcon /></Badge>
+                    <span className="hidden lg:inline ml-1">Carrito</span>
                   </Link>
 
                   {/* MENÚ DE USUARIO (MODIFICADO) - Ahora solo es el botón que abre el panel lateral */}
@@ -288,11 +285,9 @@ export default function NavBar() {
             <form onSubmit={handleSearch} className="flex items-center gap-2 w-full">
               <div className="relative w-full">
                 <input type="text" placeholder="Buscar productos..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                  className={`px-4 py-2 w-full rounded-md border focus:outline-none focus:border-red-500 transition-colors duration-300 ${
-                    darkMode ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-400' : 'bg-gray-100 border-gray-300 text-black'
-                  }`}
+                  className={`px-4 py-2 w-full rounded-md border focus:outline-none focus:border-verde transition-colors duration-300 bg-fondo border-borde text-texto placeholder:text-suave`}
                 />
-                <button type="submit" className={`absolute right-3 top-1/2 -translate-y-1/2 ${darkMode ? 'text-white' : 'text-gray-600'} ${hoverRed} cursor-pointer`}>
+                <button type="submit" className={`absolute right-3 top-1/2 -translate-y-1/2 text-suave ${hoverRed} cursor-pointer`}>
                   <SearchIcon />
                 </button>
               </div>
@@ -364,7 +359,7 @@ export default function NavBar() {
                 <div className={`my-1 border-t ${borderColor}`}></div>
                 <button
                   onClick={handleLogout}
-                  className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 rounded ${darkMode ? 'text-red-400 hover:bg-gray-700' : 'text-red-600 hover:bg-gray-100'} cursor-pointer`}
+                  className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 rounded text-rojo hover:bg-fondo cursor-pointer`}
                 >
                   <LogoutIcon fontSize="small" />
                   Cerrar Sesión

@@ -372,13 +372,13 @@ export default function ExtraTaxesPage() {
                 <TableCell>{et.isActive ? "Sí" : "No"}</TableCell>
                 <TableCell>
                   <Button
-                    variant="contained"
-                    sx={{ backgroundColor: "#FCD34D", mr: 1 }}
+                    variant="outlined"
+                    sx={{ mr: 1 }}
                     onClick={() => handleEditClick(et)}
                   >
                     Editar
                   </Button>
-                  <Button variant="contained" color="error" onClick={() => handleDelete(et.id)}>
+                  <Button variant="outlined" color="error" onClick={() => handleDelete(et.id)}>
                     Borrar
                   </Button>
                 </TableCell>

@@ -59,7 +59,7 @@ const CUENTAS_DEMO = [
 // Meta exige verificar un negocio registrado para que pueda usarlo cualquier persona
 const FACEBOOK_ACTIVO = process.env.NEXT_PUBLIC_FACEBOOK_LOGIN === "true";
 
-const milagroGreen = "#009246";
+const milagroGreen = "#008540";
 const milagroRed = "#ED1C24";
 
 const slideUpFadeIn = keyframes`
