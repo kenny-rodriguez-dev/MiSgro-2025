@@ -73,18 +73,18 @@ export default function HomePage() {
             )}
           </div>
         </div>
-        <div className="grid grid-cols-4 md:grid-cols-2">
+        <div className="grid grid-cols-4 md:grid-cols-2 md:grid-rows-2">
           {(cargando || destacados.length < 4 ? [1, 2, 3, 4] : destacados).map((p) =>
             p.id ? (
-              <Link key={p.id} href={`/products/${p.id}`} className="group aspect-square overflow-hidden md:aspect-[4/3]" title={p.name}>
+              <Link key={p.id} href={`/products/${p.id}`} className="group relative aspect-square overflow-hidden md:aspect-auto md:min-h-52" title={p.name}>
                 <img
                   src={urlImagen(p.imageUrl)}
                   alt={p.name}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </Link>
             ) : (
-              <div key={p} className={`aspect-square bg-white/10 md:aspect-[4/3] ${cargando ? "animate-pulse" : ""}`} />
+              <div key={p} className={`aspect-square border border-white/5 bg-white/10 md:aspect-auto md:min-h-52 ${cargando ? "animate-pulse" : ""}`} />
             )
           )}
         </div>
