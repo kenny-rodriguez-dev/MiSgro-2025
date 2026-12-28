@@ -5,6 +5,8 @@ VisualStudioVersion = 17.12.35527.113 d17.12
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Proyecto_ecommerce", "Proyecto_ecommerce\Proyecto_ecommerce.csproj", "{6492E36C-5065-4325-8957-1AEC3795DAE3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Proyecto_ecommerce.Pruebas", "Proyecto_ecommerce.Pruebas\Proyecto_ecommerce.Pruebas.csproj", "{B7C0E0A4-5C1F-4E0B-9A3D-6D2A1F7E9C11}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{6492E36C-5065-4325-8957-1AEC3795DAE3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6492E36C-5065-4325-8957-1AEC3795DAE3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6492E36C-5065-4325-8957-1AEC3795DAE3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7C0E0A4-5C1F-4E0B-9A3D-6D2A1F7E9C11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7C0E0A4-5C1F-4E0B-9A3D-6D2A1F7E9C11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7C0E0A4-5C1F-4E0B-9A3D-6D2A1F7E9C11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7C0E0A4-5C1F-4E0B-9A3D-6D2A1F7E9C11}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

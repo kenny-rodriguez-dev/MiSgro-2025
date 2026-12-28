@@ -1,0 +1,71 @@
+name: Pruebas
+
+# Se ejecuta cada vez que se sube un cambio
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API y pruebas
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Esta base solo existe mientras corren las pruebas
+          MSSQL_SA_PASSWORD: Pruebas_2026
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Pruebas_2026 -C -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 9.0.x
+      - name: Compilar
+        run: dotnet build Proyecto_ecommerce/Proyecto_ecommerce.sln
+      - name: Probar
+        run: dotnet test Proyecto_ecommerce/Proyecto_ecommerce.sln --no-build
+        env:
+          PRUEBAS_SQL: Server=localhost;User Id=sa;Password=Pruebas_2026;TrustServerCertificate=True
+
+  tienda:
+    name: Tienda (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: misgro
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: misgro/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Levantar la tienda completa
+        run: docker compose up --build --detach
+      - name: Comprobar que responde
+        run: |
+          for intento in $(seq 1 40); do
+            productos=$(curl -s http://localhost:5009/api/products | jq length 2>/dev/null || echo 0)
+            pagina=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000 || true)
+            if [ "${productos:-0}" -ge 18 ] && [ "$pagina" = "200" ]; then echo "La tienda responde con $productos productos"; exit 0; fi
+            sleep 3
+          done
+          docker compose logs
+          exit 1

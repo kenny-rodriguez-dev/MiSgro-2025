@@ -1,0 +1,4 @@
+bin/
+obj/
+# Claves privadas: nunca entran a la imagen
+appsettings.Secrets.json

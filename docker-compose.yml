@@ -1,0 +1,46 @@
+# Levanta la tienda completa: docker compose up --build
+# Después abre http://localhost:3000
+
+services:
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      # Clave solo para tu computadora. Se puede cambiar en un archivo .env
+      MSSQL_SA_PASSWORD: ${CLAVE_SQL:-MiSgro_Local2026}
+      MSSQL_PID: "Express"
+    volumes:
+      - datos-sqlserver:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build: ./Proyecto_ecommerce/Proyecto_ecommerce
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      # En modo Development la API crea sola una clave JWT temporal
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=MiSgro;User Id=sa;Password=${CLAVE_SQL:-MiSgro_Local2026};TrustServerCertificate=True"
+    ports:
+      - "5009:8080"
+
+  tienda:
+    build:
+      context: ./misgro
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:5009/api"
+        NEXT_PUBLIC_FRONTEND_URL: "http://localhost:3000"
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  datos-sqlserver:
