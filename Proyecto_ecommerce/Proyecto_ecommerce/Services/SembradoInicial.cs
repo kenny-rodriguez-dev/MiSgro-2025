@@ -3,7 +3,7 @@ using Proyecto_ecommerce.Data;
 
 namespace Proyecto_ecommerce.Services
 {
-    // Trabajo que corre en segundo plano cuando arranca la API y prepara la tienda con datos de prueba
+    // Trabajo que corre en segundo plano cuando arranca la API y prepara la base de datos
     public class SembradoInicial : BackgroundService
     {
         private readonly IServiceProvider _servicios;
@@ -19,8 +19,7 @@ namespace Proyecto_ecommerce.Services
 
         protected override async Task ExecuteAsync(CancellationToken cancelar)
         {
-            // Si los datos de prueba están apagados en la configuración, no hace nada
-            if (!_configuracion.GetValue("DatosDePrueba:Activo", false)) return;
+            var sembrar = _configuracion.GetValue("DatosDePrueba:Activo", false);
 
             // Hace hasta 5 intentos, por si la base de datos todavía está despertando
             for (var intento = 1; intento <= 5 && !cancelar.IsCancellationRequested; intento++)
@@ -33,16 +32,18 @@ namespace Proyecto_ecommerce.Services
 
                     // Crea la base de datos y sus tablas si todavía no existen (si ya existen, no toca nada)
                     await db.Database.EnsureCreatedAsync(cancelar);
-                    // Agrega los datos de prueba que falten
-                    await DatosDePrueba.SembrarAsync(db, cancelar);
+                    // Si la base es de una versión anterior, le agrega las columnas y tablas nuevas
+                    await ActualizacionBase.AplicarAsync(db, cancelar);
+                    // Agrega los datos de prueba que falten (se apaga en la configuración)
+                    if (sembrar) await DatosDePrueba.SembrarAsync(db, cancelar);
 
-                    _registro.LogInformation("Datos de prueba listos.");
+                    _registro.LogInformation("Base de datos lista.");
                     return;
                 }
                 catch (Exception error) when (!cancelar.IsCancellationRequested)
                 {
                     // Si falla, lo anota y espera 15 segundos antes de volver a intentar
-                    _registro.LogWarning(error, "No se pudieron preparar los datos de prueba (intento {Intento} de 5).", intento);
+                    _registro.LogWarning(error, "No se pudo preparar la base de datos (intento {Intento} de 5).", intento);
                     if (intento < 5) await Task.Delay(TimeSpan.FromSeconds(15), cancelar);
                 }
             }

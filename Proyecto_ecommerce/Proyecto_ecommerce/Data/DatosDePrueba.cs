@@ -82,6 +82,14 @@ namespace Proyecto_ecommerce.Data
             new("cliente@misgro.test", 1, "Pendiente", new[] { ("Camiseta básica de algodón", 2), ("Gorra clásica ajustable", 1) }),
         };
 
+        // Opiniones de ejemplo: producto, estrellas y comentario. Son de productos que compró la cuenta de prueba
+        private static readonly (string Producto, int Estrellas, string Texto)[] Opiniones =
+        {
+            ("Audífonos inalámbricos Aura", 5, "Opinión de ejemplo: se escuchan bien y la batería dura bastante."),
+            ("Mochila urbana 20 L", 4, "Opinión de ejemplo: cómoda y entra la laptop sin problema."),
+            ("Lámpara de escritorio LED", 5, "Opinión de ejemplo: la luz cálida es muy buena para leer de noche."),
+        };
+
         // Punto de entrada: siembra cada parte en orden, porque los pedidos necesitan que ya existan usuarios y productos
         public static async Task SembrarAsync(AppDbContext db, CancellationToken cancelar = default)
         {
@@ -89,6 +97,46 @@ namespace Proyecto_ecommerce.Data
             await SembrarCuentasAsync(db, cancelar);
             await SembrarCatalogoAsync(db, cancelar);
             await SembrarDatosDelClienteAsync(db, cancelar);
+            await SembrarCuponesAsync(db, cancelar);
+            await SembrarOpinionesAsync(db, cancelar);
+        }
+
+        // Dos cupones para probar el carrito. Si alguien los cambió o los borró, vuelven a su estado original
+        private static async Task SembrarCuponesAsync(AppDbContext db, CancellationToken cancelar)
+        {
+            foreach (var (codigo, porcentaje, minimo) in new[] { ("BIENVENIDA10", 10m, 0m), ("AHORRA20", 20m, 100m) })
+            {
+                var cupon = await db.Coupons.FirstOrDefaultAsync(c => c.Code == codigo, cancelar);
+                if (cupon == null)
+                {
+                    cupon = new Coupon { Code = codigo };
+                    db.Coupons.Add(cupon);
+                }
+                cupon.DiscountPercent = porcentaje;
+                cupon.MinSubtotal = minimo;
+                cupon.MaxUses = null;
+                cupon.ExpiresAt = null;
+                cupon.IsActive = true;
+            }
+            await db.SaveChangesAsync(cancelar);
+        }
+
+        // Opiniones de ejemplo de la cuenta de cliente. Lo que otros escriban con esa cuenta se borra en cada arranque
+        private static async Task SembrarOpinionesAsync(AppDbContext db, CancellationToken cancelar)
+        {
+            var cliente = await db.Users.FirstAsync(u => u.Email == "cliente" + CuentasDePrueba.Dominio, cancelar);
+            var productos = await db.Products.ToListAsync(cancelar);
+            var actuales = await db.Reviews.Where(r => r.UserId == cliente.Id).ToListAsync(cancelar);
+            db.Reviews.RemoveRange(actuales);
+            await db.SaveChangesAsync(cancelar);
+
+            foreach (var (nombre, estrellas, texto) in Opiniones)
+            {
+                var producto = productos.FirstOrDefault(p => p.Name == nombre);
+                if (producto != null)
+                    db.Reviews.Add(new Review { ProductId = producto.Id, UserId = cliente.Id, Rating = estrellas, Comment = texto, CreatedAt = DateTime.UtcNow.AddDays(-7) });
+            }
+            await db.SaveChangesAsync(cancelar);
         }
 
         private static async Task SembrarAjustesAsync(AppDbContext db, CancellationToken cancelar)
@@ -130,6 +178,7 @@ namespace Proyecto_ecommerce.Data
                 usuario.FirstName = nombre;
                 usuario.LastName = apellido;
                 usuario.Role = rol;
+                usuario.EmailConfirmed = true;
                 // Vuelve a guardar la contraseña solo si no es la de prueba
                 if (string.IsNullOrEmpty(usuario.PasswordHash) || !BCrypt.Net.BCrypt.Verify(Clave, usuario.PasswordHash))
                     usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(Clave);
@@ -228,19 +277,25 @@ namespace Proyecto_ecommerce.Data
                 {
                     var producto = productos.FirstOrDefault(p => p.Name == nombre);
                     if (producto == null) continue;
-                    var precio = producto.IsDiscountActive ? producto.Price * (1 - producto.DiscountPercent / 100m) : producto.Price;
-                    lineas.Add(new OrderItem { ProductId = producto.Id, Quantity = cantidad, Price = Math.Round(precio, 2) });
+                    lineas.Add(new OrderItem { ProductId = producto.Id, Quantity = cantidad, Price = CalculadoraPedido.PrecioFinal(producto, 0) });
                 }
                 if (lineas.Count == 0) continue;
 
-                // Total = productos + IVA + envío
-                var subtotal = lineas.Sum(l => l.Price * l.Quantity);
+                // Usa la misma calculadora que una compra real
+                var cuentas = CalculadoraPedido.Calcular(lineas.Select(l => (l.Price, l.Quantity)), ajustes, Array.Empty<ExtraTax>());
                 var pedido = new Order
                 {
                     UserId = cliente.Id,
                     CreatedAt = DateTime.UtcNow.AddDays(-ejemplo.HaceDias),
                     Status = ejemplo.Estado,
-                    TotalAmount = Math.Round(subtotal * (1 + ajustes.TaxRate / 100m), 2) + ajustes.ShippingCost,
+                    Subtotal = cuentas.Subtotal,
+                    DiscountAmount = 0,
+                    TaxRate = cuentas.TasaIva,
+                    TaxAmount = cuentas.Iva,
+                    ExtraTaxTotal = 0,
+                    ShippingCost = cuentas.Envio,
+                    TotalAmount = cuentas.Total,
+                    PaymentMethod = "Tarjeta",
                     ShippingEta = ejemplo.Estado == "Enviado" ? DateTime.UtcNow.AddDays(3 - ejemplo.HaceDias).ToString("yyyy-MM-dd") : null,
                     CancelReason = ejemplo.Estado == "Cancelado" ? "El cliente cambió de opinión" : null,
                     OrderItems = lineas,

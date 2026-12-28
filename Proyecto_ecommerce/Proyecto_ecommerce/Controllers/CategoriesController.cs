@@ -1,10 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
-using Microsoft.AspNetCore.Authorization; // Importar
+using Microsoft.AspNetCore.Authorization;
 
-namespace ProyectoEcommerce.Controllers
+namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
@@ -59,10 +59,9 @@ namespace ProyectoEcommerce.Controllers
 
         // POST: api/categories
         [HttpPost]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateCategory([FromBody] Category cat)
         {
-            // ELIMINADO: if (role != "Admin") ...
             if (cat == null || string.IsNullOrEmpty(cat.Name))
                 return BadRequest("Nombre de la categoría inválido.");
 
@@ -73,12 +72,11 @@ namespace ProyectoEcommerce.Controllers
 
         // POST: api/categories/assign?productId=xx
         [HttpPost("assign")]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AssignCategories(
             [FromQuery] int productId,
             [FromBody] AssignCategoryRequest req)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var product = await _db.Products.FindAsync(productId);
             if (product == null) return NotFound("Producto no encontrado.");
 
@@ -104,10 +102,9 @@ namespace ProyectoEcommerce.Controllers
 
         // PUT: api/categories/{id}
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateCategory(int id, [FromBody] Category cat)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var existing = await _db.Categories.FindAsync(id);
             if (existing == null) return NotFound("Categoría no encontrada.");
             if (string.IsNullOrEmpty(cat.Name))
@@ -120,10 +117,9 @@ namespace ProyectoEcommerce.Controllers
 
         // DELETE: api/categories/{id}
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteCategory(int id)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var category = await _db.Categories
                 .Include(c => c.ProductCategories)
                 .FirstOrDefaultAsync(c => c.Id == id);

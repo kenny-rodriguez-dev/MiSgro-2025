@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Models;
 
 namespace Proyecto_ecommerce.Data
@@ -32,6 +32,9 @@ namespace Proyecto_ecommerce.Data
         // NUEVO: DbSet para los códigos de restablecimiento de contraseña
         public DbSet<PasswordResetCode> PasswordResetCodes { get; set; } = null!;
 
+        public DbSet<Coupon> Coupons { get; set; } = null!;
+        public DbSet<Review> Reviews { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -51,6 +54,18 @@ namespace Proyecto_ecommerce.Data
             // NUEVO: Configuración para la entidad PasswordResetCode (Email como PK)
             modelBuilder.Entity<PasswordResetCode>()
                 .HasKey(prc => prc.Email);
+
+            // No puede haber dos cupones con el mismo código
+            modelBuilder.Entity<Coupon>().Property(c => c.Code).HasMaxLength(30);
+            modelBuilder.Entity<Coupon>().HasIndex(c => c.Code).IsUnique();
+
+            // Cada persona puede opinar una sola vez por producto
+            modelBuilder.Entity<Review>().Property(r => r.Comment).HasMaxLength(1000);
+            modelBuilder.Entity<Review>().Property(r => r.ImageUrl).HasMaxLength(300);
+            modelBuilder.Entity<Review>().HasIndex(r => new { r.ProductId, r.UserId }).IsUnique();
+            // Si se borra el producto o el usuario, sus opiniones se borran también
+            modelBuilder.Entity<Review>().HasOne<Product>().WithMany().HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<Review>().HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

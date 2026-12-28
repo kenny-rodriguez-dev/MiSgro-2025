@@ -1,4 +1,4 @@
-﻿namespace Proyecto_ecommerce.Models
+namespace Proyecto_ecommerce.Models
 {
     public class User
     {
@@ -18,5 +18,14 @@
         // **NUEVO**: Nos indicará si la última vez que cambió la contraseña
         // fue a través de "LocalReset" (la página de código) o "AccountChange" (esta nueva vía interna).
         public string? LastPasswordChangeMethod { get; set; } = null;
+
+        // Confirmación del correo: hasta que no se confirma, la cuenta no puede iniciar sesión
+        public bool EmailConfirmed { get; set; } = false;
+        public string? ConfirmationCodeHash { get; set; }        // El código se guarda cifrado, igual que la contraseña
+        public DateTime? ConfirmationExpiresAt { get; set; }
+        public int ConfirmationAttempts { get; set; } = 0;
+
+        // Fecha en que la persona eliminó su cuenta. Sus pedidos se conservan, pero sin datos personales
+        public DateTime? DeletedAt { get; set; }
     }
 }

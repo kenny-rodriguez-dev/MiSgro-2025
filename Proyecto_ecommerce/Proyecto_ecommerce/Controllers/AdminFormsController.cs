@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
-using Microsoft.AspNetCore.Authorization; // Importar para [Authorize]
+using Microsoft.AspNetCore.Authorization;
 using Proyecto_ecommerce.Services;
 
-namespace ProyectoEcommerce.Controllers
+namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]

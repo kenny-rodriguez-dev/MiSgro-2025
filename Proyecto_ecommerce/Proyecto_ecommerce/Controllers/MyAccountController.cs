@@ -1,21 +1,57 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
+using Proyecto_ecommerce.Dtos;
 using Proyecto_ecommerce.Models;
+using Proyecto_ecommerce.Services;
 
 namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize] // <--- AÑADIDO: Protege toda la clase
+    [Authorize]
     public class MyAccountController : ControllerBase
     {
         private readonly AppDbContext _db;
+        private readonly CuentaService _cuentas;
 
-        public MyAccountController(AppDbContext db)
+        public MyAccountController(AppDbContext db, CuentaService cuentas)
         {
             _db = db;
+            _cuentas = cuentas;
+        }
+
+        // Número del usuario que inició sesión, guardado en su token
+        private int UsuarioActual => int.Parse(User.FindFirst("userId")!.Value);
+
+        // PERFIL ------------------------------------------
+        // GET: api/MyAccount/profile
+        [HttpGet("profile")]
+        public async Task<IActionResult> GetProfile()
+        {
+            var perfil = await _db.Users
+                .Where(u => u.Id == UsuarioActual)
+                .Select(u => new { u.FirstName, u.LastName, u.Email, u.CreatedAt, tieneContrasena = u.PasswordHash != "" })
+                .FirstOrDefaultAsync();
+            return perfil == null ? NotFound("Usuario no encontrado.") : Ok(perfil);
+        }
+
+        // PUT: api/MyAccount/profile
+        [HttpPut("profile")]
+        public async Task<IActionResult> UpdateProfile([FromBody] ProfileRequest datos)
+        {
+            await _cuentas.EditarAsync(UsuarioActual, datos.FirstName.Trim(), datos.LastName.Trim());
+            return Ok("Datos actualizados.");
+        }
+
+        // DELETE: api/MyAccount
+        // Cada persona solo puede eliminar su propia cuenta: el número sale del token
+        [HttpDelete]
+        public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequest datos)
+        {
+            await _cuentas.EliminarAsync(UsuarioActual, datos.ConfirmEmail.Trim());
+            return Ok("Tu cuenta fue eliminada.");
         }
 
         // DIRECCIONES -------------------------------------

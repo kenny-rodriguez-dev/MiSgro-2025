@@ -1,14 +1,14 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
 
-namespace ProyectoEcommerce.Controllers
+namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize] // <--- AÑADIDO: Protege toda la clase
+    [Authorize]
     public class WishlistController : ControllerBase
     {
         private readonly AppDbContext _db;

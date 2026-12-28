@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
 using Proyecto_ecommerce.Services;
-using Microsoft.AspNetCore.Authorization; // Importar
+using Microsoft.AspNetCore.Authorization;
 
 namespace Proyecto_ecommerce.Controllers
 {
@@ -33,11 +33,10 @@ namespace Proyecto_ecommerce.Controllers
 
         // POST: api/productimages/{productId}
         [HttpPost("{productId}")]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         [RequestSizeLimit(200_000_000)]
-        public async Task<IActionResult> AddImagesToProduct(int productId) // ELIMINADO: [FromQuery] string role
+        public async Task<IActionResult> AddImagesToProduct(int productId)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var product = await _db.Products.FindAsync(productId);
             if (product == null)
                 return NotFound("Producto no encontrado.");
@@ -92,24 +91,15 @@ namespace Proyecto_ecommerce.Controllers
 
         // DELETE: api/productimages/{productId}/{imageId}
         [HttpDelete("{productId}/{imageId}")]
-        [Authorize(Roles = "Admin")] // Solo Admin
-        public async Task<IActionResult> DeleteImageFromProduct(int productId, int imageId) // ELIMINADO: [FromQuery] string role
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteImageFromProduct(int productId, int imageId)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var img = await _db.ProductImages
                 .FirstOrDefaultAsync(pi => pi.Id == imageId && pi.ProductId == productId);
             if (img == null)
                 return NotFound("No se encontró esa imagen asociada al producto.");
 
-            // Opcional: borrar imagen del servidor si es local
-            if (!img.ImageUrl.StartsWith("http") && !ImagenesPermitidas.EsDePrueba(img.ImageUrl))
-            {
-                var imagePath = Path.Combine(_env.WebRootPath, img.ImageUrl.TrimStart('/'));
-                if (System.IO.File.Exists(imagePath))
-                {
-                    System.IO.File.Delete(imagePath);
-                }
-            }
+            ArchivosDeImagen.Borrar(_env, img.ImageUrl);
 
             _db.ProductImages.Remove(img);
             await _db.SaveChangesAsync();

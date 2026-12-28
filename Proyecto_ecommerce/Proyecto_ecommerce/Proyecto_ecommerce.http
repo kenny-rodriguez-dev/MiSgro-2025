@@ -1,6 +1,10 @@
-@Proyecto_ecommerce_HostAddress = http://localhost:5009
+@api = https://localhost:7223/api
 
-GET {{Proyecto_ecommerce_HostAddress}}/weatherforecast/
-Accept: application/json
+### Catálogo
+GET {{api}}/products
 
-###
+### Iniciar sesión con la cuenta de prueba
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "cliente@misgro.test", "password": "Demo2026!" }

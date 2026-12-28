@@ -1,10 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
-using Microsoft.AspNetCore.Authorization; // Importar
+using Microsoft.AspNetCore.Authorization;
 
-namespace ProyectoEcommerce.Controllers
+namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
@@ -27,10 +27,9 @@ namespace ProyectoEcommerce.Controllers
 
         // POST: api/extrataxes
         [HttpPost]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateExtraTax([FromBody] ExtraTax tax)
         {
-            // ELIMINADO: if (role != "Admin") ...
             if (string.IsNullOrEmpty(tax.Name))
                 return BadRequest("Nombre no válido.");
 
@@ -46,10 +45,9 @@ namespace ProyectoEcommerce.Controllers
 
         // PUT: api/extrataxes/{id}
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateExtraTax(int id, [FromBody] ExtraTax updated)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var existing = await _db.ExtraTaxes.FindAsync(id);
             if (existing == null) return NotFound("Impuesto extra no encontrado.");
 
@@ -63,10 +61,9 @@ namespace ProyectoEcommerce.Controllers
 
         // DELETE: api/extrataxes/{id}
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")] // Solo Admin
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteExtraTax(int id)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var existing = await _db.ExtraTaxes.FindAsync(id);
             if (existing == null) return NotFound("Impuesto extra no encontrado.");
 

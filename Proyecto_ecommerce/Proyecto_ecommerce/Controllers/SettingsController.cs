@@ -1,10 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
-using Microsoft.AspNetCore.Authorization; // Importar
+using Microsoft.AspNetCore.Authorization;
 
-namespace ProyectoEcommerce.Controllers
+namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
@@ -33,10 +33,9 @@ namespace ProyectoEcommerce.Controllers
 
         // PUT: api/settings
         [HttpPut]
-        [Authorize(Roles = "Admin")] // Solo Admin
-        public async Task<IActionResult> UpdateSettings([FromBody] Setting setting) // ELIMINADO: [FromQuery] string role
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateSettings([FromBody] Setting setting)
         {
-            // ELIMINADO: if (role != "Admin") ...
             var existing = await _db.Settings.FirstOrDefaultAsync();
             if (existing == null)
             {

@@ -1,14 +1,14 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
 using Proyecto_ecommerce.Models;
 
-namespace ProyectoEcommerce.Controllers
+namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize] // <--- AÑADIDO: Protege toda la clase
+    [Authorize]
     public class CartController : ControllerBase
     {
         private readonly AppDbContext _db;
@@ -48,8 +48,14 @@ namespace ProyectoEcommerce.Controllers
         [HttpPost]
         public async Task<IActionResult> AddToCart(int userId, int productId, int qty = 1)
         {
+            if (qty < 1) return BadRequest("La cantidad debe ser al menos 1.");
+            var stock = await _db.Products.Where(p => p.Id == productId).Select(p => (int?)p.Stock).FirstOrDefaultAsync();
+            if (stock == null) return NotFound("Producto no encontrado.");
+
             var cartItem = await _db.CartItems
                 .FirstOrDefaultAsync(c => c.UserId == userId && c.ProductId == productId);
+            // No se puede llevar más de lo que hay
+            if ((cartItem?.Quantity ?? 0) + qty > stock) return BadRequest($"Solo quedan {stock} unidades.");
 
             if (cartItem == null)
             {
@@ -63,6 +69,22 @@ namespace ProyectoEcommerce.Controllers
 
             await _db.SaveChangesAsync();
             return Ok("Agregado al carrito.");
+        }
+
+        // PUT: api/cart?userId=1&productId=2&qty=3
+        // Cambia la cantidad de un producto que ya está en el carrito
+        [HttpPut]
+        public async Task<IActionResult> UpdateQuantity(int userId, int productId, int qty)
+        {
+            if (qty < 1) return BadRequest("La cantidad debe ser al menos 1.");
+            var item = await _db.CartItems.FirstOrDefaultAsync(c => c.UserId == userId && c.ProductId == productId);
+            if (item == null) return NotFound("No existe en el carrito.");
+            var stock = await _db.Products.Where(p => p.Id == productId).Select(p => p.Stock).FirstOrDefaultAsync();
+            if (qty > stock) return BadRequest($"Solo quedan {stock} unidades.");
+
+            item.Quantity = qty;
+            await _db.SaveChangesAsync();
+            return Ok("Cantidad actualizada.");
         }
 
         // DELETE: api/cart?userId=1&productId=2

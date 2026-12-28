@@ -1,71 +1,43 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_ecommerce.Data;
+using Proyecto_ecommerce.Dtos;
 using Proyecto_ecommerce.Models;
 using Proyecto_ecommerce.Services;
-using BCrypt.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.Extensions.Configuration; // Required for IConfiguration
-// Asegúrate de tener este using para [Authorize]
-using Microsoft.AspNetCore.Authorization;
 
-
-namespace ProyectoEcommerce.Controllers
+namespace Proyecto_ecommerce.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
     {
         private readonly AppDbContext _db;
-        private readonly HttpClient _httpClient;
-        private readonly IConfiguration _configuration;
-        // ELIMINADO: private static Dictionary<string, ResetCodeInfo> _resetCodes = new Dictionary<string, ResetCodeInfo>();
+        private readonly TokenService _tokens;
+        private readonly ProveedoresExternos _externos;
+        private readonly IEmailService _correo;
 
-        public AuthController(AppDbContext db, IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        // Minutos que dura el código para confirmar el correo, y cuántas veces se puede fallar
+        private const int MinutosConfirmacion = 15;
+        private const int IntentosConfirmacion = 5;
+
+        public AuthController(AppDbContext db, TokenService tokens, ProveedoresExternos externos, IEmailService correo)
         {
             _db = db;
-            _httpClient = httpClientFactory.CreateClient();
-            _configuration = configuration;
+            _tokens = tokens;
+            _externos = externos;
+            _correo = correo;
         }
 
-        private string GenerateJwtToken(User user)
+        // Lo que recibe la página al iniciar sesión: el token y los datos básicos de la persona
+        private object Sesion(User user) => new
         {
-            var jwtKey = _configuration["Jwt:Key"];
-            if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
-            {
-                // Sin una clave segura no se crean sesiones: así nadie puede falsificar el acceso de un administrador
-                throw new InvalidOperationException("Falta Jwt:Key (mínimo 32 caracteres). Ponla en appsettings.Secrets.json o en una variable de entorno.");
-            }
-            var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-            var claims = new[]
-            {
-                new Claim(JwtRegisteredClaimNames.Sub, user.Email),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim("userId", user.Id.ToString()),
-                new Claim(ClaimTypes.Role, user.Role), // Este es el claim que usará [Authorize(Roles="...")]
-                new Claim("firstName", user.FirstName ?? ""),
-                new Claim("lastName", user.LastName ?? ""),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-            };
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddHours(Convert.ToDouble(_configuration["Jwt:HoursToExpire"] ?? "1")),
-                Issuer = _configuration["Jwt:Issuer"],
-                Audience = _configuration["Jwt:Audience"],
-                SigningCredentials = credentials
-            };
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var token = tokenHandler.CreateToken(tokenDescriptor);
-            return tokenHandler.WriteToken(token);
-        }
+            success = true,
+            token = _tokens.Crear(user),
+            userData = new { user.Id, user.FirstName, user.LastName, user.Email, user.Role },
+        };
 
         private bool IsPasswordComplex(string password)
         {
@@ -74,31 +46,92 @@ namespace ProyectoEcommerce.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] User newUser)
+        public async Task<IActionResult> Register([FromBody] RegisterRequest datos)
         {
-            if (newUser == null)
-                return BadRequest("Usuario no válido.");
-            bool exists = await _db.Users.AnyAsync(u => u.Email == newUser.Email);
-            if (exists)
-            {
-                return BadRequest("Ese email ya está registrado.");
-            }
-            if (!IsPasswordComplex(newUser.PasswordHash))
-            {
+            var correo = datos.Email.Trim();
+            // Ese final de correo es solo para las cuentas de prueba
+            if (CuentasDePrueba.EsDePrueba(correo))
+                return BadRequest("Ese correo está reservado para las cuentas de prueba.");
+            if (!IsPasswordComplex(datos.Password))
                 return BadRequest("La contraseña debe tener al menos 8 caracteres, " +
                                   "incluyendo mayúsculas, minúsculas, dígitos y símbolos.");
+
+            var usuario = await _db.Users.FirstOrDefaultAsync(u => u.Email == correo);
+            // Si alguien se registró con ese correo pero nunca lo confirmó, se puede volver a intentar
+            if (usuario != null && usuario.EmailConfirmed)
+                return BadRequest("Ese email ya está registrado.");
+            if (usuario == null)
+            {
+                usuario = new User { Email = correo };
+                _db.Users.Add(usuario);
             }
-            newUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newUser.PasswordHash);
-            newUser.CreatedAt = DateTime.UtcNow;
-            newUser.Id = 0; // El número de usuario lo pone la base de datos
-            // Quien se registra siempre es cliente: el rol que envíe el navegador se ignora, para que nadie se registre como Admin
-            newUser.Role = "User";
-            _db.Users.Add(newUser);
+
+            usuario.FirstName = datos.FirstName.Trim();
+            usuario.LastName = datos.LastName.Trim();
+            usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(datos.Password);
+            // Quien se registra siempre es cliente
+            usuario.Role = "User";
+
+            // Sin una cuenta de correo configurada no hay forma de enviar el código, así que se activa directamente
+            if (!_correo.Configurado)
+            {
+                usuario.EmailConfirmed = true;
+                await _db.SaveChangesAsync();
+                return Ok(new { message = "Usuario registrado con éxito.", needsConfirmation = false });
+            }
+
+            await EnviarCodigoDeConfirmacion(usuario);
+            return Ok(new { message = "Te enviamos un código a tu correo.", needsConfirmation = true });
+        }
+
+        // Crea un código nuevo, guarda su versión cifrada y lo envía
+        private async Task EnviarCodigoDeConfirmacion(User usuario)
+        {
+            var codigo = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            usuario.ConfirmationCodeHash = BCrypt.Net.BCrypt.HashPassword(codigo);
+            usuario.ConfirmationExpiresAt = DateTime.UtcNow.AddMinutes(MinutosConfirmacion);
+            usuario.ConfirmationAttempts = 0;
             await _db.SaveChangesAsync();
-            var emailService = new EmailService();
-            await emailService.SendEmailAsync(newUser.Email, "Bienvenido a nuestro E-commerce",
-                "Gracias por registrarte. Por favor confirma tu cuenta."); // Considerar implementar confirmación real
-            return Ok(new { Message = "Usuario registrado con éxito." });
+            await _correo.SendEmailAsync(usuario.Email, "Confirma tu correo en MiSgro",
+                PlantillasCorreo.Confirmacion(usuario.FirstName, codigo, MinutosConfirmacion));
+        }
+
+        [HttpPost("confirmemail")]
+        public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailRequest datos)
+        {
+            var correo = datos.Email.Trim();
+            var usuario = await _db.Users.FirstOrDefaultAsync(u => u.Email == correo && !u.EmailConfirmed);
+            if (usuario?.ConfirmationCodeHash == null)
+                return BadRequest("No hay una cuenta pendiente de confirmar con ese correo.");
+            if (usuario.ConfirmationExpiresAt < DateTime.UtcNow || usuario.ConfirmationAttempts >= IntentosConfirmacion)
+                return BadRequest("El código ya no sirve. Pide uno nuevo.");
+
+            if (!BCrypt.Net.BCrypt.Verify(datos.Code, usuario.ConfirmationCodeHash))
+            {
+                usuario.ConfirmationAttempts++;
+                await _db.SaveChangesAsync();
+                return BadRequest($"Código incorrecto. Te quedan {IntentosConfirmacion - usuario.ConfirmationAttempts} intentos.");
+            }
+
+            usuario.EmailConfirmed = true;
+            usuario.ConfirmationCodeHash = null;
+            usuario.ConfirmationExpiresAt = null;
+            await _db.SaveChangesAsync();
+            await _correo.SendEmailAsync(usuario.Email, "Bienvenido a MiSgro", PlantillasCorreo.Bienvenida(usuario.FirstName));
+            return Ok("Correo confirmado. Ya puedes iniciar sesión.");
+        }
+
+        [HttpPost("resendconfirmation")]
+        public async Task<IActionResult> ResendConfirmation([FromBody] EmailRequest datos)
+        {
+            var correo = (datos.Email ?? "").Trim();
+            var usuario = await _db.Users.FirstOrDefaultAsync(u => u.Email == correo && !u.EmailConfirmed);
+            // Se espera un minuto entre códigos, para que nadie llene de mensajes un correo ajeno
+            var ultimoEnvio = usuario?.ConfirmationExpiresAt?.AddMinutes(-MinutosConfirmacion);
+            if (usuario != null && (ultimoEnvio == null || ultimoEnvio < DateTime.UtcNow.AddMinutes(-1)))
+                await EnviarCodigoDeConfirmacion(usuario);
+            // La respuesta es siempre la misma: no revela si ese correo tiene una cuenta
+            return Ok("Si tu cuenta está pendiente, te enviamos un código. Espera un minuto antes de pedir otro.");
         }
 
         [HttpPost("login")]
@@ -116,20 +149,11 @@ namespace ProyectoEcommerce.Controllers
             if (!verified)
                 return Unauthorized(new { success = false, message = "Credenciales inválidas." });
 
-            var tokenString = GenerateJwtToken(user);
-            return Ok(new
-            {
-                success = true,
-                token = tokenString,
-                userData = new
-                {
-                    user.Id,
-                    user.FirstName,
-                    user.LastName,
-                    user.Email,
-                    user.Role
-                }
-            });
+            // La contraseña es correcta, pero falta confirmar el correo
+            if (!user.EmailConfirmed)
+                return StatusCode(403, new { success = false, needsConfirmation = true, message = "Confirma tu correo antes de iniciar sesión." });
+
+            return Ok(Sesion(user));
         }
 
         [HttpPost("sendresetcode")]
@@ -177,12 +201,7 @@ namespace ProyectoEcommerce.Controllers
             _db.PasswordResetCodes.Add(newCodeInfo);
             await _db.SaveChangesAsync();
 
-            var emailService = new EmailService();
-            var body = $@"
-Tu código de verificación es: {code}
-Vence en 2 minutos.
-Si fallas 5 veces, se bloqueará por 2 minutos.";
-            await emailService.SendEmailAsync(req.Email, "Código para cambiar contraseña", body);
+            await _correo.SendEmailAsync(req.Email, "Código para cambiar contraseña", PlantillasCorreo.CodigoContrasena(code));
 
             return Ok("Código enviado al correo.");
         }
@@ -285,16 +304,14 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
             user.LastPasswordChange = DateTime.UtcNow;
             user.LastPasswordChangeMethod = "LocalReset";
+            // Recibió el código en su correo, así que queda demostrado que es suyo
+            user.EmailConfirmed = true;
 
             _db.PasswordResetCodes.Remove(codeInfo); // Eliminar el código después de un uso exitoso
             await _db.SaveChangesAsync();
 
-            var emailService = new EmailService();
-            await emailService.SendEmailAsync(
-                req.Email,
-                "Contraseña Actualizada",
-                "Tu contraseña ha sido cambiada con éxito usando el código de verificación. Si no fuiste tú, ponte en contacto con soporte."
-            );
+            await _correo.SendEmailAsync(req.Email, "Contraseña actualizada", PlantillasCorreo.Aviso("Contraseña actualizada",
+                "Tu contraseña ha sido cambiada con éxito usando el código de verificación. Si no fuiste tú, ponte en contacto con soporte."));
             return Ok("Contraseña local modificada con éxito.");
         }
 
@@ -319,7 +336,7 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             // req.UserId ahora es solo para verificación, la autoridad es el tokenUserId
             if (req.UserId != tokenUserId)
             {
-                return Forbid("No puedes cambiar la contraseña de otro usuario.");
+                return Forbid();
             }
 
             if (req.NewPassword != req.ConfirmPassword)
@@ -366,241 +383,48 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             user.LastPasswordChangeMethod = "AccountChange";
             await _db.SaveChangesAsync();
 
-            var emailService = new EmailService();
-            await emailService.SendEmailAsync(
-                user.Email,
-                "Contraseña Actualizada desde tu Cuenta",
-                "Has cambiado tu contraseña exitosamente desde la configuración de tu cuenta. Si no fuiste tú, contáctanos de inmediato."
-            );
+            await _correo.SendEmailAsync(user.Email, "Contraseña actualizada", PlantillasCorreo.Aviso("Contraseña actualizada",
+                "Has cambiado tu contraseña exitosamente desde la configuración de tu cuenta. Si no fuiste tú, contáctanos de inmediato."));
             return Ok("Contraseña actualizada correctamente.");
         }
 
 
-        // Social Logins (Google y Facebook) - La lógica interna de estos no necesita cambiar para los puntos solicitados
-        // Pero es importante que el JWT que generan incluya el rol para que [Authorize(Roles="...")] funcione.
-        // ... (código de GoogleCallback, FacebookCallback y sus helpers sin cambios)
+        // GET: api/auth/google/callback?code=...
         [HttpGet("google/callback")]
-        public async Task<IActionResult> GoogleCallback([FromQuery] string code)
-        {
-            if (string.IsNullOrEmpty(code))
-                return Ok(new { success = false, message = "No code from Google." });
-            var tokenResponse = await ExchangeGoogleCodeForToken(code);
-            if (tokenResponse == null || string.IsNullOrEmpty(tokenResponse.access_token))
-            {
-                return Ok(new { success = false, message = "Google token exchange failed." });
-            }
-            var userProfile = await GetGoogleUserProfile(tokenResponse.access_token);
-            if (userProfile == null || string.IsNullOrEmpty(userProfile.email))
-            {
-                return Ok(new { success = false, message = "Error al obtener perfil de Google o email no disponible." });
-            }
-            var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Email == userProfile.email);
-            bool isNew = false;
-            if (existingUser == null)
-            {
-                existingUser = new User
-                {
-                    FirstName = userProfile.given_name ?? userProfile.name ?? userProfile.email.Split('@')[0],
-                    LastName = userProfile.family_name ?? "",
-                    Email = userProfile.email,
-                    PasswordHash = "", // Vacío o placeholder seguro para cuentas sociales
-                    Role = "User", // Rol por defecto
-                    CreatedAt = DateTime.UtcNow
-                };
-                _db.Users.Add(existingUser);
-                await _db.SaveChangesAsync();
-                isNew = true;
-            }
-            else // Usuario existente
-            {
-                if (string.IsNullOrEmpty(existingUser.PasswordHash)) // Si el PasswordHash está vacío, es un usuario social
-                {
-                    // Opcional: Actualizar nombre/apellido si cambiaron en Google
-                    bool profileUpdated = false;
-                    if ((existingUser.FirstName != (userProfile.given_name ?? userProfile.name ?? userProfile.email.Split('@')[0])) ||
-                        (existingUser.LastName != (userProfile.family_name ?? "")))
-                    {
-                        existingUser.FirstName = userProfile.given_name ?? userProfile.name ?? userProfile.email.Split('@')[0];
-                        existingUser.LastName = userProfile.family_name ?? "";
-                        profileUpdated = true;
-                    }
-                    if (profileUpdated) await _db.SaveChangesAsync();
-                }
-                // Si tiene PasswordHash, es un usuario local que también usa Google para loguearse. No hacer nada con el perfil.
-            }
+        public async Task<IActionResult> GoogleCallback([FromQuery] string? code) =>
+            await EntrarConProveedor("Google", string.IsNullOrEmpty(code) ? null : await _externos.DesdeGoogleAsync(code));
 
-            if (isNew)
-            {
-                var emailService = new EmailService();
-                await emailService.SendEmailAsync(existingUser.Email, "Bienvenido a nuestro E-commerce",
-                    "Gracias por registrarte (vía Google).");
-            }
-            var tokenString = GenerateJwtToken(existingUser); // Asegúrate que esto genere el token con el ROL
-            return Ok(new
-            {
-                success = true,
-                token = tokenString,
-                userData = new
-                {
-                    existingUser.Id,
-                    existingUser.FirstName,
-                    existingUser.LastName,
-                    existingUser.Email,
-                    existingUser.Role
-                }
-            });
-        }
-
+        // GET: api/auth/facebook/callback?code=...
         [HttpGet("facebook/callback")]
-        public async Task<IActionResult> FacebookCallback([FromQuery] string code)
-        {
-            if (string.IsNullOrEmpty(code))
-                return Ok(new { success = false, message = "No code from Facebook." });
-            var tokenResponse = await ExchangeFacebookCodeForToken(code);
-            if (tokenResponse == null || string.IsNullOrEmpty(tokenResponse.access_token))
-            {
-                return Ok(new { success = false, message = "Facebook token exchange failed." });
-            }
-            var userProfile = await GetFacebookUserProfile(tokenResponse.access_token);
-            if (userProfile == null || string.IsNullOrEmpty(userProfile.id))
-            {
-                return Ok(new { success = false, message = "Error al obtener perfil de Facebook o ID no disponible." });
-            }
-            if (string.IsNullOrEmpty(userProfile.email))
-            {
-                // Generar un email placeholder si Facebook no lo provee
-                userProfile.email = $"{userProfile.id}@facebook-placeholder.com";
-                Console.WriteLine($"Warning: Placeholder email generated for Facebook user ID {userProfile.id}");
-            }
+        public async Task<IActionResult> FacebookCallback([FromQuery] string? code) =>
+            await EntrarConProveedor("Facebook", string.IsNullOrEmpty(code) ? null : await _externos.DesdeFacebookAsync(code));
 
-            var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Email == userProfile.email);
-            bool isNew = false;
-            if (existingUser == null)
+        // Inicia sesión con los datos de Google o Facebook. Si la persona no tiene cuenta, se la crea
+        private async Task<IActionResult> EntrarConProveedor(string proveedor, PerfilExterno? perfil)
+        {
+            if (perfil == null || CuentasDePrueba.EsDePrueba(perfil.Correo))
+                return Ok(new { success = false, message = $"No se pudo iniciar sesión con {proveedor}." });
+
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == perfil.Correo);
+            if (user == null)
             {
-                var nameParts = (userProfile.name ?? "").Split(' ', 2);
-                existingUser = new User
-                {
-                    FirstName = nameParts.Length > 0 ? nameParts[0] : userProfile.email.Split('@')[0],
-                    LastName = nameParts.Length > 1 ? nameParts[1] : "",
-                    Email = userProfile.email,
-                    PasswordHash = "", // Vacío o placeholder seguro
-                    Role = "User",
-                    CreatedAt = DateTime.UtcNow
-                };
-                _db.Users.Add(existingUser);
+                user = new User { FirstName = perfil.Nombre, LastName = perfil.Apellido, Email = perfil.Correo, PasswordHash = "", Role = "User", EmailConfirmed = true };
+                _db.Users.Add(user);
                 await _db.SaveChangesAsync();
-                isNew = true;
+                // Si Facebook no compartió el correo, no hay a dónde enviar la bienvenida
+                if (!user.Email.EndsWith(ProveedoresExternos.DominioSinCorreo))
+                    await _correo.SendEmailAsync(user.Email, "Bienvenido a MiSgro", PlantillasCorreo.Bienvenida(user.FirstName));
             }
-            else // Usuario existente
+            else if (!user.EmailConfirmed)
             {
-                if (string.IsNullOrEmpty(existingUser.PasswordHash)) // Usuario social
-                {
-                    bool profileUpdated = false;
-                    var nameParts = (userProfile.name ?? "").Split(' ', 2);
-                    string fbFirstName = nameParts.Length > 0 ? nameParts[0] : userProfile.email.Split('@')[0];
-                    string fbLastName = nameParts.Length > 1 ? nameParts[1] : "";
-
-                    if (existingUser.FirstName != fbFirstName || existingUser.LastName != fbLastName)
-                    {
-                        existingUser.FirstName = fbFirstName;
-                        existingUser.LastName = fbLastName;
-                        profileUpdated = true;
-                    }
-                    if (profileUpdated) await _db.SaveChangesAsync();
-                }
+                // Alguien se registró con este correo sin confirmarlo. El dueño real acaba de demostrar que es suyo:
+                // se confirma la cuenta y se borra esa contraseña, porque pudo ponerla otra persona
+                user.EmailConfirmed = true;
+                user.PasswordHash = "";
+                user.ConfirmationCodeHash = null;
+                await _db.SaveChangesAsync();
             }
-            // Si Facebook no compartió el correo, no hay a dónde enviar la bienvenida
-            if (isNew && !existingUser.Email.EndsWith("@facebook-placeholder.com"))
-            {
-                var emailService = new EmailService();
-                await emailService.SendEmailAsync(existingUser.Email, "Bienvenido a nuestro E-commerce",
-                    "Gracias por registrarte (vía Facebook).");
-            }
-            var tokenString = GenerateJwtToken(existingUser);
-            return Ok(new
-            {
-                success = true,
-                token = tokenString,
-                userData = new
-                {
-                    existingUser.Id,
-                    existingUser.FirstName,
-                    existingUser.LastName,
-                    existingUser.Email,
-                    existingUser.Role
-                }
-            });
-        }
-
-        private async Task<TokenResponse?> ExchangeGoogleCodeForToken(string code)
-        {
-            var clientId = _configuration["Authentication:Google:ClientId"];
-            var clientSecret = _configuration["Authentication:Google:ClientSecret"];
-            var redirectUri = _configuration["Authentication:Google:RedirectUri"]; // Asegúrate que este sea el que usa el frontend
-            if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(clientSecret) || string.IsNullOrEmpty(redirectUri))
-            {
-                Console.WriteLine("Error: Google OAuth configuration is missing in appsettings.");
-                return null;
-            }
-            var tokenEndpoint = "https://oauth2.googleapis.com/token";
-            var requestBody = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                { "code", code },
-                { "client_id", clientId },
-                { "client_secret", clientSecret },
-                { "redirect_uri", redirectUri },
-                { "grant_type", "authorization_code" }
-            });
-            var response = await _httpClient.PostAsync(tokenEndpoint, requestBody);
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Error exchanging Google code: {response.StatusCode} - {errorContent}");
-                return null;
-            }
-            var content = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TokenResponse>(content);
-        }
-        private async Task<GoogleUserProfile?> GetGoogleUserProfile(string accessToken)
-        {
-            _httpClient.DefaultRequestHeaders.Authorization =
-               new AuthenticationHeaderValue("Bearer", accessToken);
-            var res = await _httpClient.GetAsync("https://www.googleapis.com/oauth2/v2/userinfo");
-            if (!res.IsSuccessStatusCode) return null;
-            var content = await res.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<GoogleUserProfile>(content);
-        }
-
-        private async Task<TokenResponse?> ExchangeFacebookCodeForToken(string code)
-        {
-            var fbClientId = _configuration["Authentication:Facebook:ClientId"];
-            var fbClientSecret = _configuration["Authentication:Facebook:ClientSecret"];
-            var fbRedirectUri = _configuration["Authentication:Facebook:RedirectUri"];
-            if (string.IsNullOrEmpty(fbClientId) || string.IsNullOrEmpty(fbClientSecret) || string.IsNullOrEmpty(fbRedirectUri))
-            {
-                Console.WriteLine("Error: Facebook OAuth configuration is missing in appsettings.");
-                return null;
-            }
-            var tokenUrl = $"https://graph.facebook.com/v16.0/oauth/access_token?client_id={fbClientId}&redirect_uri={fbRedirectUri}&client_secret={fbClientSecret}&code={code}";
-            var response = await _httpClient.GetAsync(tokenUrl);
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Error exchanging Facebook code: {response.StatusCode} - {errorContent}");
-                return null;
-            }
-            var content = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TokenResponse>(content);
-        }
-
-        private async Task<FacebookUserProfile?> GetFacebookUserProfile(string accessToken)
-        {
-            var fields = "id,name,email,first_name,last_name";
-            var profileUrl = $"https://graph.facebook.com/v16.0/me?fields={fields}&access_token={accessToken}";
-            var res = await _httpClient.GetAsync(profileUrl);
-            if (!res.IsSuccessStatusCode) return null;
-            var content = await res.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<FacebookUserProfile>(content);
+            return Ok(Sesion(user));
         }
 
         // Clases internas para solicitudes y perfiles
@@ -623,33 +447,6 @@ Si fallas 5 veces, se bloqueará por 2 minutos.";
             public string Email { get; set; } = "";
             public string Code { get; set; } = ""; // Código que llegó al correo
             public string NewPassword { get; set; } = "";
-        }
-        // ELIMINADO: public class ResetCodeInfo (ahora es el modelo PasswordResetCode)
-        public class TokenResponse
-        {
-            public string access_token { get; set; } = "";
-            public string token_type { get; set; } = "";
-            public string? refresh_token { get; set; } = "";
-            public int expires_in { get; set; }
-            public string? id_token { get; set; } = ""; // Google lo usa
-        }
-        public class GoogleUserProfile
-        {
-            public string id { get; set; } = "";
-            public string email { get; set; } = "";
-            public bool email_verified { get; set; }
-            public string name { get; set; } = "";
-            public string given_name { get; set; } = "";
-            public string family_name { get; set; } = "";
-            public string picture { get; set; } = "";
-        }
-        public class FacebookUserProfile
-        {
-            public string id { get; set; } = "";
-            public string name { get; set; } = "";
-            public string? email { get; set; } = ""; // Puede ser null
-            public string? first_name { get; set; } = "";
-            public string? last_name { get; set; } = "";
         }
         public class ChangePasswordRequest
         {
