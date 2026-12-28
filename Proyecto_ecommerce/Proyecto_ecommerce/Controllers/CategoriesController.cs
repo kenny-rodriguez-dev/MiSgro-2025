@@ -1,102 +1,43 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Models;
+using Aplicacion.Dtos;
+using Aplicacion.Puertos.Entrada;
+using Dominio.Entidades;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class CategoriesController : ControllerBase
+    // Leer es público. Crear, editar y borrar es solo para el Admin
+    public class CategoriesController : ControladorBase
     {
-        private readonly AppDbContext _db;
+        private readonly ICategorias _categorias;
 
-        public CategoriesController(AppDbContext db)
-        {
-            _db = db;
-        }
+        public CategoriesController(ICategorias categorias) => _categorias = categorias;
 
-        // GET: api/categories - Público o según necesidad
+        // GET: api/categories
         [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var cats = await _db.Categories.ToListAsync();
-            return Ok(cats);
-        }
+        public async Task<IActionResult> GetAll() => Ok(await _categorias.ListarAsync());
 
-        // GET: api/categories/{id}/products - Público o según necesidad
+        // GET: api/categories/{id}/products
         [HttpGet("{id}/products")]
-        public async Task<IActionResult> GetProductsByCategory(int id)
-        {
-            var productIds = await _db.ProductCategories
-                .Where(pc => pc.CategoryId == id)
-                .Select(pc => pc.ProductId)
-                .ToListAsync();
-
-            var products = await _db.Products
-                .Where(p => productIds.Contains(p.Id))
-                .ToListAsync();
-            return Ok(products);
-        }
+        public async Task<IActionResult> GetProductsByCategory(int id) => Ok(await _categorias.ProductosAsync(id));
 
         [HttpGet("productcat")]
-        public async Task<IActionResult> GetProductCategories([FromQuery] int productId)
-        {
-            var catIds = await _db.ProductCategories
-                .Where(pc => pc.ProductId == productId)
-                .Select(pc => pc.CategoryId)
-                .ToListAsync();
-            return Ok(catIds);
-        }
+        public async Task<IActionResult> GetProductCategories([FromQuery] int productId) => Ok(await _categorias.DeProductoAsync(productId));
 
         [HttpGet("allassignments")]
-        public async Task<IActionResult> GetAllAssignments()
-        {
-            var assignments = await _db.ProductCategories.ToListAsync();
-            return Ok(assignments);
-        }
+        public async Task<IActionResult> GetAllAssignments() => Ok(await _categorias.AsignacionesAsync());
 
         // POST: api/categories
         [HttpPost]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateCategory([FromBody] Category cat)
-        {
-            if (cat == null || string.IsNullOrEmpty(cat.Name))
-                return BadRequest("Nombre de la categoría inválido.");
-
-            _db.Categories.Add(cat);
-            await _db.SaveChangesAsync();
-            return Ok(cat);
-        }
+        public async Task<IActionResult> CreateCategory([FromBody] Category cat) => Ok(await _categorias.CrearAsync(cat.Name));
 
         // POST: api/categories/assign?productId=xx
         [HttpPost("assign")]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> AssignCategories(
-            [FromQuery] int productId,
-            [FromBody] AssignCategoryRequest req)
+        public async Task<IActionResult> AssignCategories([FromQuery] int productId, [FromBody] AssignCategoryRequest req)
         {
-            var product = await _db.Products.FindAsync(productId);
-            if (product == null) return NotFound("Producto no encontrado.");
-
-            var oldAssignments = await _db.ProductCategories
-                .Where(pc => pc.ProductId == productId)
-                .ToListAsync();
-            _db.ProductCategories.RemoveRange(oldAssignments);
-
-            if (req.CategoryIds != null && req.CategoryIds.Any())
-            {
-                foreach (var catId in req.CategoryIds)
-                {
-                    _db.ProductCategories.Add(new ProductCategory
-                    {
-                        ProductId = productId,
-                        CategoryId = catId
-                    });
-                }
-            }
-            await _db.SaveChangesAsync();
+            await _categorias.AsignarAsync(productId, req.CategoryIds ?? new List<int>());
             return Ok("Categorías asignadas correctamente.");
         }
 
@@ -105,13 +46,7 @@ namespace Proyecto_ecommerce.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateCategory(int id, [FromBody] Category cat)
         {
-            var existing = await _db.Categories.FindAsync(id);
-            if (existing == null) return NotFound("Categoría no encontrada.");
-            if (string.IsNullOrEmpty(cat.Name))
-                return BadRequest("Nombre inválido.");
-
-            existing.Name = cat.Name;
-            await _db.SaveChangesAsync();
+            await _categorias.EditarAsync(id, cat.Name);
             return NoContent();
         }
 
@@ -120,30 +55,8 @@ namespace Proyecto_ecommerce.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteCategory(int id)
         {
-            var category = await _db.Categories
-                .Include(c => c.ProductCategories)
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (category == null)
-                return NotFound("Categoría no encontrada.");
-
-            _db.ProductCategories.RemoveRange(category.ProductCategories);
-            _db.Categories.Remove(category);
-
-            try
-            {
-                await _db.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return BadRequest("La categoría ya fue eliminada o modificada.");
-            }
+            await _categorias.BorrarAsync(id);
             return NoContent();
         }
-    }
-
-    public class AssignCategoryRequest
-    {
-        public List<int> CategoryIds { get; set; } = new List<int>();
     }
 }

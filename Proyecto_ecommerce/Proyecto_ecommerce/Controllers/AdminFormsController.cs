@@ -1,73 +1,29 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Models;
+using Aplicacion.Puertos.Entrada;
+using Dominio.Entidades;
 using Microsoft.AspNetCore.Authorization;
-using Proyecto_ecommerce.Services;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    [Authorize(Roles = "Admin,Supervisor")] // Protección a nivel de controlador
-    public class AdminFormsController : ControllerBase
+    // Lo que llenaron los clientes en sus formularios
+    [Authorize(Roles = "Admin,Supervisor")]
+    public class AdminFormsController : ControladorBase
     {
-        private readonly AppDbContext _db;
-        private readonly PrivacidadDemo _privacidad;
+        private readonly IAdministracion _administracion;
 
-        public AdminFormsController(AppDbContext db, PrivacidadDemo privacidad)
-        {
-            _db = db;
-            _privacidad = privacidad;
-        }
+        public AdminFormsController(IAdministracion administracion) => _administracion = administracion;
 
-        // En la demo, oculta los registros que pertenecen a personas reales y devuelve la lista completa
-        private async Task<List<T>> SinDatosReales<T>(List<T> registros, Func<T, int> duenio) where T : class
-        {
-            var ocultos = await _privacidad.UsuariosOcultos(User);
-            foreach (var registro in registros.Where(r => ocultos.Contains(duenio(r))))
-                PrivacidadDemo.Ocultar(registro);
-            return registros;
-        }
-
-        // GET: api/adminforms/orders (devuelve info de shipping/billing/client de las ordenes)
+        // GET: api/adminforms/orders (datos de envío, facturación y cliente de los pedidos)
         [HttpGet("orders")]
-        public async Task<IActionResult> GetAllOrderForms()
-        {
-            // Relaciona cada pedido con la persona que lo hizo
-            var duenios = await _db.Orders.ToDictionaryAsync(o => o.Id, o => o.UserId);
-            var shippings = await SinDatosReales(await _db.OrderShippings.AsNoTracking().ToListAsync(), s => duenios.GetValueOrDefault(s.OrderId));
-            var billings = await SinDatosReales(await _db.OrderBillings.AsNoTracking().ToListAsync(), b => duenios.GetValueOrDefault(b.OrderId));
-            var clients = await SinDatosReales(await _db.OrderClients.AsNoTracking().ToListAsync(), c => duenios.GetValueOrDefault(c.OrderId));
-
-            var response = new
-            {
-                Shippings = shippings,
-                Billings = billings,
-                Clients = clients
-            };
-            return Ok(response);
-        }
+        public async Task<IActionResult> GetAllOrderForms() => Ok(await _administracion.EntregasAsync(Quien));
 
         [HttpGet("addresses")]
-        public async Task<IActionResult> GetAllAddresses()
-        {
-            var all = await SinDatosReales(await _db.ShippingAddresses.AsNoTracking().ToListAsync(), d => d.UserId);
-            return Ok(all);
-        }
+        public async Task<IActionResult> GetAllAddresses() => Ok(await _administracion.DatosDeClientesAsync<ShippingAddress>(Quien));
 
         [HttpGet("billing")]
-        public async Task<IActionResult> GetAllBilling()
-        {
-            var all = await SinDatosReales(await _db.BillingDetails.AsNoTracking().ToListAsync(), d => d.UserId);
-            return Ok(all);
-        }
+        public async Task<IActionResult> GetAllBilling() => Ok(await _administracion.DatosDeClientesAsync<BillingDetail>(Quien));
 
         [HttpGet("clients")]
-        public async Task<IActionResult> GetAllClients()
-        {
-            var all = await SinDatosReales(await _db.ClientDatas.AsNoTracking().ToListAsync(), d => d.UserId);
-            return Ok(all);
-        }
+        public async Task<IActionResult> GetAllClients() => Ok(await _administracion.DatosDeClientesAsync<ClientData>(Quien));
     }
 }

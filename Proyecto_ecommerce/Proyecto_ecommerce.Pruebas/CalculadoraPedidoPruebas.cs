@@ -1,5 +1,6 @@
-using Proyecto_ecommerce.Models;
-using Proyecto_ecommerce.Services;
+using Dominio.Entidades;
+using Dominio.Reglas;
+using Infraestructura.Servicios;
 
 namespace Proyecto_ecommerce.Pruebas
 {
@@ -65,8 +66,8 @@ namespace Proyecto_ecommerce.Pruebas
         [Fact]
         public void ExtensionReal_no_se_deja_enganar_por_el_nombre()
         {
-            Assert.Equal(".png", ArchivosDeImagen.ExtensionReal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0, 0, 0, 0, 0, 0, 0, 0 }));
-            Assert.Null(ArchivosDeImagen.ExtensionReal("<html><script>"u8));
+            Assert.Equal(".png", AlmacenDeImagenes.ExtensionReal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0, 0, 0, 0, 0, 0, 0, 0 }));
+            Assert.Null(AlmacenDeImagenes.ExtensionReal("<html><script>"u8));
         }
     }
 }

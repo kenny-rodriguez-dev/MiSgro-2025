@@ -2,8 +2,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Http.Features;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Services;
+using Aplicacion.CasosDeUso;
+using Aplicacion.Puertos.Entrada;
+using Aplicacion.Puertos.Salida;
+using Infraestructura.Datos;
+using Infraestructura.Repositorios;
+using Infraestructura.Servicios;
+using Proyecto_ecommerce.Errores;
+using Proyecto_ecommerce.Filtros;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Globalization;
@@ -68,16 +74,43 @@ builder.Services.AddCors(opt =>
 });
 
 
-// Oculta los datos de personas reales a las cuentas de prueba, que son públicas
-builder.Services.AddScoped<PrivacidadDemo>();
+// Aquí se conecta cada puerto con su adaptador. Es el único lugar que conoce las dos partes
 
-// Servicios con las reglas de la tienda. Los controladores los reciben ya listos
-builder.Services.AddScoped<PedidoService>();
-builder.Services.AddScoped<CuentaService>();
-builder.Services.AddSingleton<TokenService>();
+// Puertos de entrada: lo que se puede hacer con la tienda
+builder.Services.AddScoped<IAutenticacion, Autenticacion>();
+builder.Services.AddScoped<ICuenta, Cuenta>();
+builder.Services.AddScoped<ICatalogo, Catalogo>();
+builder.Services.AddScoped<ICategorias, Categorias>();
+builder.Services.AddScoped<ICarrito, Carrito>();
+builder.Services.AddScoped<IPedidos, Pedidos>();
+builder.Services.AddScoped<IOpiniones, Opiniones>();
+builder.Services.AddScoped<ICupones, Cupones>();
+builder.Services.AddScoped<IAjustes, Ajustes>();
+builder.Services.AddScoped<IAdministracion, Administracion>();
+// Oculta los datos de personas reales a las cuentas de prueba, que son públicas
+builder.Services.AddSingleton(new OpcionesDeTienda(EsDemo: builder.Configuration.GetValue<bool>("DatosDePrueba:Activo")));
+builder.Services.AddScoped<PrivacidadDemo>();
+builder.Services.AddScoped<IPrivacidadDemo>(servicios => servicios.GetRequiredService<PrivacidadDemo>());
+
+// Puertos de salida: base de datos
+builder.Services.AddScoped<IUnidadDeTrabajo, UnidadDeTrabajo>();
+builder.Services.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
+builder.Services.AddScoped<IRepositorioDatosDeCliente, RepositorioDatosDeCliente>();
+builder.Services.AddScoped<IRepositorioProductos, RepositorioProductos>();
+builder.Services.AddScoped<IRepositorioCategorias, RepositorioCategorias>();
+builder.Services.AddScoped<IRepositorioCarrito, RepositorioCarrito>();
+builder.Services.AddScoped<IRepositorioPedidos, RepositorioPedidos>();
+builder.Services.AddScoped<IRepositorioOpiniones, RepositorioOpiniones>();
+builder.Services.AddScoped<IRepositorioCupones, RepositorioCupones>();
+builder.Services.AddScoped<IRepositorioAjustes, RepositorioAjustes>();
+
+// Puertos de salida: tokens, contraseñas, imágenes, correo y servicios de otras empresas
+builder.Services.AddSingleton<IGeneradorDeTokens, TokenService>();
+builder.Services.AddSingleton<IProtectorDeClaves, ProtectorDeClaves>();
+builder.Services.AddSingleton<IAlmacenDeImagenes, AlmacenDeImagenes>();
 builder.Services.AddSingleton<IEmailService, EmailService>();
 builder.Services.AddHttpClient<IPayPalService, PayPalService>();
-builder.Services.AddHttpClient<ProveedoresExternos>();
+builder.Services.AddHttpClient<IProveedoresExternos, ProveedoresExternos>();
 
 // Convierte los errores en mensajes claros para el cliente
 builder.Services.AddExceptionHandler<ManejadorDeErrores>();
@@ -149,9 +182,9 @@ builder.Services.AddAuthentication(options =>
         // Un token dura una hora. Si en ese tiempo la persona elimina su cuenta o cambia su rol, el token deja de servir
         OnTokenValidated = async contexto =>
         {
-            var db = contexto.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+            var autenticacion = contexto.HttpContext.RequestServices.GetRequiredService<IAutenticacion>();
             _ = int.TryParse(contexto.Principal?.FindFirst("userId")?.Value, out var id);
-            var rol = await db.Users.Where(u => u.Id == id && u.DeletedAt == null).Select(u => u.Role).FirstOrDefaultAsync();
+            var rol = await autenticacion.RolVigenteAsync(id);
             if (rol == null || !contexto.Principal!.IsInRole(rol)) contexto.Fail("La sesión ya no es válida.");
         },
     };

@@ -3,8 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Models;
+using Dominio.Entidades;
+using Infraestructura.Datos;
 
 namespace Proyecto_ecommerce.Pruebas
 {

@@ -1,74 +1,36 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Models;
+using Aplicacion.Puertos.Entrada;
+using Dominio.Entidades;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class ExtraTaxesController : ControllerBase
+    public class ExtraTaxesController : ControladorBase
     {
-        private readonly AppDbContext _db;
+        private readonly IAjustes _ajustes;
 
-        public ExtraTaxesController(AppDbContext db)
-        {
-            _db = db;
-        }
+        public ExtraTaxesController(IAjustes ajustes) => _ajustes = ajustes;
 
-        // GET: api/extrataxes - Público o según necesidad
+        // GET: api/extrataxes
         [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var list = await _db.ExtraTaxes.OrderBy(e => e.Id).ToListAsync();
-            return Ok(list);
-        }
+        public async Task<IActionResult> GetAll() => Ok(await _ajustes.ImpuestosAsync());
 
         // POST: api/extrataxes
         [HttpPost]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateExtraTax([FromBody] ExtraTax tax)
-        {
-            if (string.IsNullOrEmpty(tax.Name))
-                return BadRequest("Nombre no válido.");
-
-            int existingCount = await _db.ExtraTaxes.CountAsync();
-            if (existingCount >= 8)
-                return BadRequest("Límite de 8 impuestos extra alcanzado.");
-
-            tax.Id = 0; // El número lo asigna la base de datos
-            _db.ExtraTaxes.Add(tax);
-            await _db.SaveChangesAsync();
-            return Ok(tax);
-        }
+        public async Task<IActionResult> CreateExtraTax([FromBody] ExtraTax tax) => Ok(await _ajustes.CrearImpuestoAsync(tax));
 
         // PUT: api/extrataxes/{id}
         [HttpPut("{id}")]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> UpdateExtraTax(int id, [FromBody] ExtraTax updated)
-        {
-            var existing = await _db.ExtraTaxes.FindAsync(id);
-            if (existing == null) return NotFound("Impuesto extra no encontrado.");
-
-            existing.Name = updated.Name;
-            existing.IsPercentage = updated.IsPercentage;
-            existing.Value = updated.Value;
-            existing.IsActive = updated.IsActive;
-            await _db.SaveChangesAsync();
-            return Ok(existing);
-        }
+        public async Task<IActionResult> UpdateExtraTax(int id, [FromBody] ExtraTax datos) => Ok(await _ajustes.EditarImpuestoAsync(id, datos));
 
         // DELETE: api/extrataxes/{id}
         [HttpDelete("{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteExtraTax(int id)
         {
-            var existing = await _db.ExtraTaxes.FindAsync(id);
-            if (existing == null) return NotFound("Impuesto extra no encontrado.");
-
-            _db.ExtraTaxes.Remove(existing);
-            await _db.SaveChangesAsync();
+            await _ajustes.BorrarImpuestoAsync(id);
             return NoContent();
         }
     }

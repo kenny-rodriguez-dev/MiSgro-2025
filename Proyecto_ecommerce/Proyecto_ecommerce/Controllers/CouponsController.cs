@@ -1,68 +1,32 @@
+using Aplicacion.Dtos;
+using Aplicacion.Puertos.Entrada;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Dtos;
-using Proyecto_ecommerce.Models;
 
 namespace Proyecto_ecommerce.Controllers
 {
     // Administración de cupones. El cliente los usa en el carrito, por medio de api/orders/quote
-    [ApiController]
-    [Route("api/[controller]")]
     [Authorize(Roles = "Admin")]
-    public class CouponsController : ControllerBase
+    public class CouponsController : ControladorBase
     {
-        private readonly AppDbContext _db;
+        private readonly ICupones _cupones;
 
-        public CouponsController(AppDbContext db) => _db = db;
+        public CouponsController(ICupones cupones) => _cupones = cupones;
 
         [HttpGet]
-        public async Task<IActionResult> GetAll() => Ok(await _db.Coupons.AsNoTracking().OrderByDescending(c => c.Id).ToListAsync());
+        public async Task<IActionResult> GetAll() => Ok(await _cupones.ListarAsync());
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CouponRequest datos)
-        {
-            var codigo = datos.Code.ToUpperInvariant();
-            if (await _db.Coupons.AnyAsync(c => c.Code == codigo)) return BadRequest("Ya existe un cupón con ese código.");
-            var cupon = new Coupon();
-            Copiar(datos, cupon);
-            _db.Coupons.Add(cupon);
-            await _db.SaveChangesAsync();
-            return Ok(cupon);
-        }
+        public async Task<IActionResult> Create([FromBody] CouponRequest datos) => Ok(await _cupones.CrearAsync(datos));
 
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] CouponRequest datos)
-        {
-            var cupon = await _db.Coupons.FindAsync(id);
-            if (cupon == null) return NotFound("Cupón no encontrado.");
-            var codigo = datos.Code.ToUpperInvariant();
-            if (await _db.Coupons.AnyAsync(c => c.Code == codigo && c.Id != id)) return BadRequest("Ya existe un cupón con ese código.");
-            Copiar(datos, cupon);
-            await _db.SaveChangesAsync();
-            return Ok(cupon);
-        }
+        public async Task<IActionResult> Update(int id, [FromBody] CouponRequest datos) => Ok(await _cupones.EditarAsync(id, datos));
 
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var cupon = await _db.Coupons.FindAsync(id);
-            if (cupon == null) return NotFound("Cupón no encontrado.");
-            // Los pedidos guardan el código como texto, así que borrar el cupón no los afecta
-            _db.Coupons.Remove(cupon);
-            await _db.SaveChangesAsync();
+            await _cupones.BorrarAsync(id);
             return NoContent();
-        }
-
-        private static void Copiar(CouponRequest datos, Coupon cupon)
-        {
-            cupon.Code = datos.Code.ToUpperInvariant();
-            cupon.DiscountPercent = datos.DiscountPercent;
-            cupon.MinSubtotal = datos.MinSubtotal;
-            cupon.MaxUses = datos.MaxUses;
-            cupon.ExpiresAt = datos.ExpiresAt?.ToUniversalTime();
-            cupon.IsActive = datos.IsActive;
         }
     }
 }

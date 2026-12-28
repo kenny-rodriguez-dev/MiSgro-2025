@@ -7,9 +7,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Models;
-using Proyecto_ecommerce.Services;
+using Aplicacion.Puertos.Salida;
+using Dominio.Entidades;
+using Dominio.Reglas;
+using Infraestructura.Datos;
 
 namespace Proyecto_ecommerce.Pruebas
 {

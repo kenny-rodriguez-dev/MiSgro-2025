@@ -1,60 +1,24 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Proyecto_ecommerce.Data;
-using Proyecto_ecommerce.Models;
+using Aplicacion.Puertos.Entrada;
+using Dominio.Entidades;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class SettingsController : ControllerBase
+    public class SettingsController : ControladorBase
     {
-        private readonly AppDbContext _db;
+        private readonly IAjustes _ajustes;
 
-        public SettingsController(AppDbContext db)
-        {
-            _db = db;
-        }
+        public SettingsController(IAjustes ajustes) => _ajustes = ajustes;
 
-        // GET: api/settings - Público o según necesidad (usualmente público para que el frontend sepa el IVA, etc.)
+        // GET: api/settings
+        // Es público porque la página necesita saber el IVA y el envío
         [HttpGet]
-        public async Task<IActionResult> GetSettings()
-        {
-            var setting = await _db.Settings.FirstOrDefaultAsync();
-            if (setting == null)
-            {
-                setting = new Setting { TaxRate = 12, ShippingCost = 0, GlobalDiscountPercent = 0 };
-                _db.Settings.Add(setting);
-                await _db.SaveChangesAsync();
-            }
-            return Ok(setting);
-        }
+        public async Task<IActionResult> GetSettings() => Ok(await _ajustes.VerAsync());
 
         // PUT: api/settings
         [HttpPut]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> UpdateSettings([FromBody] Setting setting)
-        {
-            var existing = await _db.Settings.FirstOrDefaultAsync();
-            if (existing == null)
-            {
-                existing = new Setting
-                {
-                    TaxRate = setting.TaxRate,
-                    ShippingCost = setting.ShippingCost,
-                    GlobalDiscountPercent = setting.GlobalDiscountPercent
-                };
-                _db.Settings.Add(existing);
-            }
-            else
-            {
-                existing.TaxRate = setting.TaxRate;
-                existing.ShippingCost = setting.ShippingCost;
-                existing.GlobalDiscountPercent = setting.GlobalDiscountPercent;
-            }
-            await _db.SaveChangesAsync();
-            return Ok(existing);
-        }
+        public async Task<IActionResult> UpdateSettings([FromBody] Setting datos) => Ok(await _ajustes.CambiarAsync(datos));
     }
 }

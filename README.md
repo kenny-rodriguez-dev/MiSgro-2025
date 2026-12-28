@@ -33,7 +33,7 @@ Al arrancar, la API prepara la tienda por sí sola:
 * Si la base es de una versión anterior, le agrega las columnas y tablas que falten, sin borrar nada.
 * Restaura las cuentas de prueba y repone los productos agotados o borrados.
 
-Se puede ejecutar muchas veces sin duplicar nada. El código está en `Proyecto_ecommerce/Proyecto_ecommerce/Data/DatosDePrueba.cs`. Para apagarlo, cambia `DatosDePrueba:Activo` a `false` en `appsettings.json`.
+Se puede ejecutar muchas veces sin duplicar nada. El código está en `Proyecto_ecommerce/Infraestructura/Datos/DatosDePrueba.cs`. Para apagarlo, cambia `DatosDePrueba:Activo` a `false` en `appsettings.json`.
 
 ---
 
@@ -63,6 +63,36 @@ Se puede ejecutar muchas veces sin duplicar nada. El código está en `Proyecto_
 | Base de datos | SQL Server (Azure SQL en la demo) |
 | Pruebas | xUnit, GitHub Actions |
 | Despliegue | Azure App Service, Docker |
+
+---
+
+## Arquitectura de la API
+
+La API usa **arquitectura hexagonal** (puertos y adaptadores). La idea es que las reglas de la tienda estén en el centro y no dependan de la base de datos, del correo ni de PayPal.
+
+```
+Proyecto_ecommerce/
+├── Dominio/              Entidades y reglas: cálculo del pedido, cupones, contraseñas
+├── Aplicacion/
+│   ├── Puertos/Entrada/  Lo que se puede hacer con la tienda (interfaces)
+│   ├── Puertos/Salida/   Lo que la tienda necesita de afuera (interfaces)
+│   ├── CasosDeUso/       Comprar, registrarse, opinar, cancelar un pedido...
+│   └── Correos/          Contenido de los correos
+├── Infraestructura/      Adaptadores de salida: SQL Server, Gmail, PayPal, Google, imágenes
+├── Proyecto_ecommerce/   Adaptador de entrada: los controladores y Program.cs
+└── Proyecto_ecommerce.Pruebas/
+```
+
+Por ejemplo, al comprar:
+
+```
+OrdersController → IPedidos → Pedidos → IPayPalService → PayPalService → PayPal
+  (adaptador)      (puerto)   (reglas)     (puerto)       (adaptador)
+```
+
+* `Pedidos` sabe que tiene que cobrar, pero no sabe que es PayPal. Para usar otro medio de pago se crea otra clase que cumpla `IPayPalService` y se cambia una línea en `Program.cs`.
+* Por eso mismo las pruebas pueden usar un PayPal y un correo falsos.
+* `Aplicacion` solo tiene referencia a `Dominio`. Si alguien intenta usar la base de datos dentro de una regla, el proyecto no compila.
 
 ---
 

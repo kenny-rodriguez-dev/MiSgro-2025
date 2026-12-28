@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Proyecto_ecommerce.Models;
+using Dominio.Entidades;
 
 namespace Proyecto_ecommerce.Pruebas
 {
