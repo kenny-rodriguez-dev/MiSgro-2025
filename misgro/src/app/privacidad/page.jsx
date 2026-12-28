@@ -20,14 +20,15 @@ const bloques = [
     textos: [
       "Al registrarte: tu nombre, tu apellido, tu correo y tu contraseña cifrada.",
       "Si entras con Google: el nombre, el apellido y el correo de tu cuenta. MiSgro no recibe tu contraseña de Google.",
-      "Si haces un pedido de prueba: los datos de envío, de facturación y de contacto que escribas. De una tarjeta solo se guardan los cuatro últimos números y la fecha de vencimiento.",
+      "Si haces un pedido de prueba: los datos de envío, de facturación y de contacto que escribas. De una tarjeta solo se guardan los cuatro últimos números y la fecha de vencimiento, y solo si eliges guardarla. Si pagas con PayPal, el pago se hace en la página de PayPal en modo de prueba.",
+      "Si dejas una opinión: las estrellas, el comentario y la foto. Se publican con tu nombre y la inicial de tu apellido.",
       "En tu navegador se guarda tu sesión para que no tengas que entrar en cada página.",
     ],
   },
   {
     titulo: "Para qué se usan",
     textos: [
-      "Para que funcionen tu cuenta, tu carrito y tus pedidos, y para enviarte los correos de la tienda: bienvenida, código para cambiar la contraseña y avisos de tus pedidos.",
+      "Para que funcionen tu cuenta, tu carrito y tus pedidos, y para enviarte los correos de la tienda: código para confirmar tu cuenta, bienvenida, código para cambiar la contraseña y avisos de tus pedidos.",
       "No se venden ni se usan para publicidad.",
     ],
   },
@@ -43,9 +44,10 @@ const bloques = [
     id: "borrar-datos",
     titulo: "Cómo borrar tus datos",
     textos: [
-      "1. Escribe a kennyrodriguezm2017@gmail.com con el asunto \"Borrar mis datos de MiSgro\", desde el mismo correo con el que entraste a la tienda.",
-      "2. Se borrarán tu cuenta, tus pedidos y los datos que escribiste, y recibirás una respuesta cuando esté hecho.",
+      "1. Inicia sesión, abre tu menú y entra en Mis Datos. Ahí está el botón Eliminar mi cuenta.",
+      "2. Se borran tus datos, direcciones, métodos de pago, favoritos y opiniones. Tus pedidos se conservan sin ningún dato tuyo.",
       "3. Si entraste con Google, también puedes quitar el permiso de MiSgro desde la configuración de tu cuenta de Google.",
+      "4. Si no puedes entrar a tu cuenta, escribe al correo de contacto y se borrará a mano.",
     ],
   },
   {
@@ -63,7 +65,7 @@ export default function PrivacidadPage() {
       {/* Tarjeta blanca con el texto, igual que en las demás páginas */}
       <article className="bg-white text-gray-800 rounded-lg shadow-md p-6 md:p-8">
         <h1 className="text-3xl font-bold mb-2">Política de privacidad</h1>
-        <p className="text-sm text-gray-500 mb-6">Última actualización: 25 de diciembre de 2026</p>
+        <p className="text-sm text-gray-500 mb-6">Última actualización: 28 de diciembre de 2026</p>
 
         {/* Recorre la lista de arriba y dibuja cada bloque */}
         {bloques.map((bloque) => (

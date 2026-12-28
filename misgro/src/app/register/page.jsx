@@ -70,15 +70,18 @@ export default function RegisterPage() {
       return;
     }
     try {
-      await registerUser({
+      const datos = await registerUser({
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
-        passwordHash: formData.password,
+        password: formData.password,
       });
-      setSuccessMsg(
-        "Usuario registrado con éxito. Revisa tu correo para confirmar."
-      );
+      // Si la tienda tiene correo configurado, falta escribir el código que se envió
+      if (datos?.needsConfirmation) {
+        router.push(`/confirmar-correo?email=${encodeURIComponent(formData.email.trim())}`);
+        return;
+      }
+      setSuccessMsg("Usuario registrado con éxito. Ya puedes iniciar sesión.");
       setOpenSuccessDialog(true);
     } catch (error) {
       let msg = "Error al registrar usuario.";

@@ -2,6 +2,9 @@
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../../context/AuthContext";
 import API from "../../../services/api";
+import { fechaCorta } from "../../../utils/pedido";
+import { dinero } from "../../../utils/precio";
+import { mensajeDeError } from "../../../utils/errores";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 /* MUI */
@@ -149,17 +152,14 @@ export default function OrdersAdminPage() {
       return;
     }
     try {
-      await API.put(`/orders/${sendOrderId}/status`, "Enviado", {
-        headers: { "Content-Type": "application/json" },
-      });
       await API.post(`/orders/send?orderId=${sendOrderId}`, {
         estimatedTime: estimatedDate,
       });
-      showToast(`Pedido #${sendOrderId} enviado. ETA: ${estimatedDate}`, "success");
+      showToast(`Pedido #${sendOrderId} enviado. Llegada estimada: ${estimatedDate}`, "success");
       setShowSendModal(false);
       fetchOrders();
     } catch (error) {
-      showToast("Error al enviar pedido", "error");
+      showToast(mensajeDeError(error, "Error al enviar el pedido."), "error");
     }
   };
   const handleCancelClick = (orderId) => {
@@ -173,15 +173,12 @@ export default function OrdersAdminPage() {
       return;
     }
     try {
-      await API.put(`/orders/${cancelOrderId}/status`, "Cancelado", {
-        headers: { "Content-Type": "application/json" },
-      });
       await API.post(`/orders/cancel?orderId=${cancelOrderId}`, { cancelReason });
       showToast(`Pedido #${cancelOrderId} cancelado. Motivo: ${cancelReason}`, "success");
       setShowCancelModal(false);
       fetchOrders();
     } catch (error) {
-      showToast("Error al cancelar pedido", "error");
+      showToast(mensajeDeError(error, "Error al cancelar el pedido."), "error");
     }
   };
   const getStatusColor = (status) => {
@@ -256,19 +253,14 @@ export default function OrdersAdminPage() {
                       <TableCell>Monto</TableCell>
                       <TableCell>Fecha (Ecuador)</TableCell>
                       <TableCell>Estado</TableCell>
-                      <TableCell>ETA</TableCell>
+                      <TableCell>Llegada</TableCell>
                       <TableCell>Motivo</TableCell>
                       <TableCell>Acciones</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {paginatedData.map((o) => {
-                      const localDate = new Date(o.createdAt).toLocaleString(
-                        "es-EC",
-                        {
-                          timeZone: "America/Guayaquil",
-                        }
-                      );
+                      const localDate = fechaCorta(o);
                       const disableButtons =
                         o.status === "Enviado" || o.status === "Cancelado";
                       const etaText = o.shippingEta ? o.shippingEta : "";
@@ -278,7 +270,7 @@ export default function OrdersAdminPage() {
                         <TableRow key={o.id}>
                           <TableCell>{o.id}</TableCell>
                           <TableCell>{o.userId}</TableCell>
-                          <TableCell>${o.totalAmount}</TableCell>
+                          <TableCell>{dinero(o.totalAmount)}</TableCell>
                           <TableCell>{localDate}</TableCell>
                           <TableCell>
                             <span
@@ -294,11 +286,7 @@ export default function OrdersAdminPage() {
                           <TableCell className="space-x-2">
                             <Link
                               href={`/admin/orders/${o.id}`}
-                              className={`px-2 py-1 rounded ${
-                                disableButtons
-                                  ? "bg-gray-400 text-white"
-                                  : "bg-blue-400 text-white"
-                              }`}
+                              className={`px-2 py-1 rounded bg-blue-600 text-white`}
                             >
                               Detalles
                             </Link>
@@ -339,9 +327,7 @@ export default function OrdersAdminPage() {
               {/* VISTA DE TARJETAS PARA MÓVIL */}
               <div className="block md:hidden space-y-4">
                 {paginatedData.map((o) => {
-                  const localDate = new Date(o.createdAt).toLocaleString("es-EC", {
-                    timeZone: "America/Guayaquil",
-                  });
+                  const localDate = fechaCorta(o);
                   const disableButtons =
                     o.status === "Enviado" || o.status === "Cancelado";
                   const etaText = o.shippingEta || "-";
@@ -357,13 +343,13 @@ export default function OrdersAdminPage() {
                       </div>
                       <div className="text-sm space-y-1 text-gray-700">
                         <p><strong>Usuario ID:</strong> {o.userId}</p>
-                        <p><strong>Monto:</strong> ${o.totalAmount}</p>
+                        <p><strong>Monto:</strong> {dinero(o.totalAmount)}</p>
                         <p><strong>Fecha:</strong> {localDate}</p>
-                        <p><strong>ETA:</strong> {etaText}</p>
+                        <p><strong>Llegada:</strong> {etaText}</p>
                         <p><strong>Motivo:</strong> {reasonText}</p>
                       </div>
                       <div className="mt-3 pt-3 border-t flex flex-wrap gap-2">
-                        <Link href={`/admin/orders/${o.id}`} className={`text-xs px-2 py-1 rounded ${disableButtons ? "bg-gray-400 text-white" : "bg-blue-400 text-white"}`}>
+                        <Link href={`/admin/orders/${o.id}`} className={`text-xs px-2 py-1 rounded bg-blue-600 text-white`}>
                           Detalles
                         </Link>
                         <button onClick={() => !disableButtons && handleSendClick(o.id)} disabled={disableButtons}

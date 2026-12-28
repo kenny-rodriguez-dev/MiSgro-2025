@@ -58,7 +58,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const registerUser = async (payload) => {
-    await API.post("/auth/register", payload);
+    const res = await API.post("/auth/register", payload);
+    return res.data; // Indica si falta confirmar el correo
   };
 
   const logout = () => {

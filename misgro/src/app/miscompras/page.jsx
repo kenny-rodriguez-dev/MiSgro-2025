@@ -3,6 +3,8 @@ import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import API from "../../services/api";
+import { fechaCorta } from "../../utils/pedido";
+import { dinero } from "../../utils/precio";
 /* MUI */
 import {
   Card,
@@ -196,8 +198,8 @@ export default function MisComprasPage() {
                 <Table sx={{ tableLayout: "fixed" }}>
                   <TableHead>
                     <TableRow>
-                      <TableCell><strong># Interno</strong></TableCell>
-                      <TableCell><strong>ID Real</strong></TableCell>
+                      <TableCell><strong>Compra N.º</strong></TableCell>
+                      <TableCell><strong>Pedido N.º</strong></TableCell>
                       <TableCell><strong>Fecha</strong></TableCell>
                       <TableCell><strong>Estado</strong></TableCell>
                       <TableCell><strong>Total</strong></TableCell>
@@ -206,12 +208,7 @@ export default function MisComprasPage() {
                   </TableHead>
                   <TableBody>
                     {paginatedData.map((o) => {
-                      const localDate = new Date(o.createdAt).toLocaleString(
-                        "es-EC",
-                        {
-                          timeZone: "America/Guayaquil",
-                        }
-                      );
+                      const localDate = fechaCorta(o);
                       return (
                         <TableRow key={o.id} hover>
                           <TableCell>{o.displayIndex}</TableCell>
@@ -222,7 +219,7 @@ export default function MisComprasPage() {
                               {o.status}
                             </span>
                           </TableCell>
-                          <TableCell>${o.totalAmount}</TableCell>
+                          <TableCell>{dinero(o.totalAmount)}</TableCell>
                           <TableCell>
                             <Button
                               variant="contained"
@@ -242,9 +239,7 @@ export default function MisComprasPage() {
               {/* VISTA DE TARJETAS PARA MÓVIL */}
               <div className="block md:hidden space-y-4">
                 {paginatedData.map((o) => {
-                  const localDate = new Date(o.createdAt).toLocaleString("es-EC", {
-                    timeZone: "America/Guayaquil",
-                  });
+                  const localDate = fechaCorta(o);
                   return (
                     <div key={o.id} className="p-4 border rounded-lg bg-gray-50 shadow-sm">
                       <div className="flex justify-between items-start mb-2">
@@ -254,9 +249,9 @@ export default function MisComprasPage() {
                         </span>
                       </div>
                       <div className="text-sm space-y-1 text-gray-700">
-                        <p><strong>ID Real:</strong> {o.id}</p>
+                        <p><strong>Pedido N.º:</strong> {o.id}</p>
                         <p><strong>Fecha:</strong> {localDate}</p>
-                        <p><strong>Total:</strong> ${o.totalAmount}</p>
+                        <p><strong>Total:</strong> {dinero(o.totalAmount)}</p>
                       </div>
                       <div className="mt-3 pt-3 border-t">
                         <Button fullWidth variant="contained" size="small" onClick={() => handleGoDetail(o.id)}>

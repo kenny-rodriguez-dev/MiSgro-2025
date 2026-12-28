@@ -16,6 +16,8 @@ import {
 } from "@mui/material";
 import Breadcrumb from "../../../components/Breadcrumb";
 import ProductList from "../../../components/ProductList";
+import Opiniones from "../../../components/Opiniones";
+import HtmlSeguro from "../../../components/HtmlSeguro";
 import { calcularPrecio } from "../../../utils/precio";
 import { useAviso } from "../../../context/AvisoContext";
 import { AuthContext } from "../../../context/AuthContext";
@@ -168,7 +170,7 @@ export default function ProductDetailPage() {
         return;
       }
 
-      await API.post(`/productimages/${id}?role=Admin`, formData, {
+      await API.post(`/productimages/${id}`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       openSnack("Imágenes subidas con éxito.", "success");
@@ -194,7 +196,7 @@ export default function ProductDetailPage() {
       return;
     }
     try {
-      await API.delete(`/productimages/${id}/${imgId}?role=Admin`);
+      await API.delete(`/productimages/${id}/${imgId}`);
       openSnack("Imagen eliminada.", "warning");
       fetchImages(id);
     } catch {
@@ -310,10 +312,7 @@ export default function ProductDetailPage() {
         <div className="md:py-4">
           <h1 className="text-2xl font-bold leading-tight break-words sm:text-3xl">{product.name}</h1>
           {product.shortDescription && (
-            <div
-              className="descripcion mt-2 text-suave sm:text-lg"
-              dangerouslySetInnerHTML={{ __html: product.shortDescription }}
-            />
+            <HtmlSeguro className="descripcion mt-2 text-suave sm:text-lg" html={product.shortDescription} />
           )}
 
           <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -338,10 +337,7 @@ export default function ProductDetailPage() {
             </button>
           </div>
 
-          <div
-            className="descripcion mt-8 border-t border-borde pt-6"
-            dangerouslySetInnerHTML={{ __html: product.description }}
-          />
+          <HtmlSeguro className="descripcion mt-8 border-t border-borde pt-6" html={product.description} />
         </div>
       </div>
 
@@ -406,6 +402,8 @@ export default function ProductDetailPage() {
           </div>
         </div>
       )}
+
+      <Opiniones productId={product.id} />
 
       {relacionados.length > 0 && (
         <section className="mt-16">

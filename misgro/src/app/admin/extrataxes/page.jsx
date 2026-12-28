@@ -75,7 +75,7 @@ export default function ExtraTaxesPage() {
   const handleConfirmDelete = async () => {
     if (!dialogData) return;
     try {
-      await API.delete(`/extrataxes/${dialogData.id}?role=Admin`);
+      await API.delete(`/extrataxes/${dialogData.id}`);
       openSnack("Impuesto extra eliminado", "warning");
       loadExtraTaxes();
     } catch {
@@ -152,7 +152,7 @@ export default function ExtraTaxesPage() {
     }
 
     try {
-      await API.post(`/extrataxes?role=Admin`, newTax);
+      await API.post(`/extrataxes`, newTax);
       openSnack("Impuesto extra creado", "success");
       setNewTax({ name: "", isPercentage: true, value: 0, isActive: false });
       loadExtraTaxes();
@@ -179,7 +179,7 @@ export default function ExtraTaxesPage() {
       return;
     }
     try {
-      await API.put(`/extrataxes/${editId}?role=Admin`, editTax);
+      await API.put(`/extrataxes/${editId}`, editTax);
       openSnack("Impuesto extra actualizado", "success");
       setEditId(0);
       setEditTax({ name: "", isPercentage: true, value: 0, isActive: false });

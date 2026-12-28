@@ -55,9 +55,7 @@ export const CartProvider = ({ children }) => {
   const updateCartQuantity = async (id, newQuantity) => {
     if (!user) return;
     try {
-      // Esta lógica podría ser un endpoint PUT/PATCH en el futuro para más eficiencia.
-      await API.delete(`/cart?userId=${user.id}&productId=${id}`);
-      await API.post(`/cart?userId=${user.id}&productId=${id}&qty=${newQuantity}`);
+      await API.put(`/cart?userId=${user.id}&productId=${id}&qty=${newQuantity}`);
       await fetchCartFromDB(user.id);
     } catch (error) {
       console.error("Error al actualizar cantidad:", error);

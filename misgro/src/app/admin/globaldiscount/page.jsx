@@ -99,7 +99,7 @@ export default function GlobalDiscountPage() {
       const allProducts = res.data || [];
       for (const p of allProducts) {
         // Ponemos discountPercent=0, isDiscountActive=false
-        await API.put(`/products/${p.id}?role=Admin`, {
+        await API.put(`/products/${p.id}`, {
           ...p,
           discountPercent: 0,
           isDiscountActive: false,
@@ -127,7 +127,7 @@ export default function GlobalDiscountPage() {
         shippingCost: current.data.shippingCost,
         globalDiscountPercent: finalDiscount,
       };
-      await API.put("/settings?role=Admin", finalPayload);
+      await API.put("/settings", finalPayload);
 
       // Mensaje final
       openSnack(

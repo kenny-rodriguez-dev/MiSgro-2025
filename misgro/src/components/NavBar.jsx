@@ -148,6 +148,7 @@ export default function NavBar() {
 
     return (
       <>
+        {user && createLink("/myaccount/profile", "Mis Datos")}
         {isNormalUser && (
           <>
             {createLink("/miscompras", "Mis Compras")}
@@ -164,7 +165,12 @@ export default function NavBar() {
             {createLink("/admin/analysis", "Métricas")}
           </>
         )}
-        {isAdmin && createLink("/admin", "Panel de administración")}
+        {isAdmin && (
+          <>
+            {createLink("/admin", "Panel de administración")}
+            {createLink("/admin/coupons", "Cupones")}
+          </>
+        )}
       </>
     );
   };

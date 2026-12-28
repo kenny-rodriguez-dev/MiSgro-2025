@@ -1,324 +1,187 @@
 "use client";
 
-import { useState, useEffect, useContext } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import API from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { CartContext } from "../../context/CartContext";
-
-/* MUI */
-import {
-  Card,
-  CardContent,
-  Typography,
-  Button,
-  TextField,
-  Snackbar,
-  Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-} from "@mui/material";
-import PaymentIcon from "@mui/icons-material/Payment";
-
-/* Breadcrumb */
 import Breadcrumb from "../../components/Breadcrumb";
+import { mensajeDeError } from "../../utils/errores";
+import { dinero } from "../../utils/precio";
+
+const campo = "mt-1 w-full rounded-lg border border-borde bg-fondo p-2.5";
+const tarjetaVacia = { numero: "", titular: "", mes: "", anio: "", cvv: "" };
+
+// Los datos de entrega se escribieron en el carrito y se guardaron en el navegador
+const leer = (clave) => JSON.parse(localStorage.getItem(clave) || "null");
+
+// Carga una sola vez el botón oficial de PayPal
+let cargaDePaypal = null;
+function cargarPaypal(clientId) {
+  cargaDePaypal ??= new Promise((listo, fallo) => {
+    const script = document.createElement("script");
+    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&currency=USD&locale=es_EC`;
+    script.onload = () => listo(window.paypal);
+    script.onerror = () => {
+      cargaDePaypal = null;
+      fallo(new Error("No se pudo cargar PayPal."));
+    };
+    document.head.appendChild(script);
+  });
+  return cargaDePaypal;
+}
 
 export default function PaymentPage() {
   const router = useRouter();
   const { user, loadingAuth } = useContext(AuthContext);
   const { fetchCartFromDB } = useContext(CartContext);
 
-  const [paymentMethods, setPaymentMethods] = useState([]);
-  const [selectedMethodId, setSelectedMethodId] = useState(0);
-
-  // Campos para ephemeral method
-  const [methodType, setMethodType] = useState("");
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardHolder, setCardHolder] = useState("");
-  const [month, setMonth] = useState("");
-  const [year, setYear] = useState("");
-  const [cvv, setCvv] = useState("");
-  const [paypalEmail, setPaypalEmail] = useState("");
-
-  // Snackbars
-  const [snackOpen, setSnackOpen] = useState(false);
-  const [snackMsg, setSnackMsg] = useState("");
-  const [snackType, setSnackType] = useState("success");
-
-  const openSnack = (msg, type = "success") => {
-    setSnackMsg(msg);
-    setSnackType(type);
-    setSnackOpen(true);
-  };
-  const closeSnack = () => setSnackOpen(false);
+  const [guardados, setGuardados] = useState([]);
+  const [paypalId, setPaypalId] = useState(null);
+  const [cuentas, setCuentas] = useState(null);
+  const [cupon, setCupon] = useState("");
+  const [metodo, setMetodo] = useState("Tarjeta"); // "Tarjeta", "PayPal" o el número de un método guardado
+  const [tarjeta, setTarjeta] = useState(tarjetaVacia);
+  const [error, setError] = useState("");
+  const [pagando, setPagando] = useState(false);
+  const botonPaypal = useRef(null);
 
   useEffect(() => {
-    if (!loadingAuth) {
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
-      loadPaymentMethods(user.id);
-    }
+    if (loadingAuth) return;
+    if (!user) return router.replace("/login");
+    const codigo = localStorage.getItem("temp_coupon") || "";
+    setCupon(codigo);
+    API.get("/orders/quote", { params: codigo ? { coupon: codigo } : {} })
+      .then((res) => setCuentas(res.data))
+      .catch((err) => setError(mensajeDeError(err)));
+    API.get(`/myaccount/paymentmethods?userId=${user.id}`).then((res) => setGuardados(res.data)).catch(() => {});
+    API.get("/payments/config").then((res) => setPaypalId(res.data.paypalClientId)).catch(() => {});
   }, [loadingAuth, user, router]);
 
-  const loadPaymentMethods = async (userId) => {
-    try {
-      const res = await API.get(`/myaccount/paymentmethods?userId=${userId}`);
-      setPaymentMethods(res.data);
-    } catch {}
-  };
-
-  const handleSelectMethod = (id) => {
-    setSelectedMethodId(id);
-    // Limpiar ephemeral
-    setMethodType("");
-    setCardNumber("");
-    setCardHolder("");
-    setMonth("");
-    setYear("");
-    setCvv("");
-    setPaypalEmail("");
-  };
-
-  const handlePay = async () => {
-    if (!user) {
-      openSnack("Debes iniciar sesión.", "error");
-      return;
-    }
-    // Recuperar shipping, billing, client del localStorage
-    const shippingJson = localStorage.getItem("temp_shipping");
-    const billingJson = localStorage.getItem("temp_billing");
-    const clientJson = localStorage.getItem("temp_client");
-    const shipping = shippingJson ? JSON.parse(shippingJson) : null;
-    const billing = billingJson ? JSON.parse(billingJson) : null;
-    const client = clientJson ? JSON.parse(clientJson) : null;
-
-    if (selectedMethodId) {
-      // Pagar con método guardado
-      try {
-        const res = await API.post("/orders/checkout", {
-          paymentMethod: "Guardado",
-          userId: user.id,
-          shipping,
-          billing,
-          client,
-        });
-        await fetchCartFromDB(user.id);
-        router.push(`/payment/success?orderId=${res.data.orderId}`);
-      } catch (error) {
-        openSnack("Error al procesar el pago (guardado).", "error");
-      }
-      return;
-    }
-
-    // Pagar con método efímero
-    if (!methodType) {
-      openSnack("Selecciona un método o usa uno guardado.", "error");
-      return;
-    }
-
-    if (methodType === "Tarjeta") {
-      // Validar
-      if (!cardNumber.trim() || !cardHolder.trim() || !month.trim() || !year.trim() || !cvv.trim()) {
-        openSnack("Completa todos los campos de la tarjeta", "error");
-        return;
-      }
-    } else if (methodType === "PayPal") {
-      if (!paypalEmail.trim()) {
-        openSnack("Completa el correo de PayPal", "error");
-        return;
-      }
-    }
-
+  // Termina la compra. Con PayPal, la API cobra la orden antes de guardar el pedido
+  const comprar = async (paymentMethod, payPalOrderId = null) => {
+    setError("");
+    setPagando(true);
     try {
       const res = await API.post("/orders/checkout", {
-        paymentMethod: methodType,
+        paymentMethod,
+        payPalOrderId,
         userId: user.id,
-        shipping,
-        billing,
-        client,
+        couponCode: cupon || null,
+        shipping: leer("temp_shipping"),
+        billing: leer("temp_billing"),
+        client: leer("temp_client"),
       });
+      localStorage.removeItem("temp_coupon");
       await fetchCartFromDB(user.id);
       router.push(`/payment/success?orderId=${res.data.orderId}`);
-    } catch (error) {
-      openSnack("Error al procesar el pago (efímero).", "error");
+    } catch (err) {
+      setError(mensajeDeError(err, "No se pudo procesar la compra."));
+      setPagando(false);
     }
   };
 
-  const handleGoBack = () => {
-    router.push("/cart");
+  // Dibuja el botón de PayPal cuando se elige ese método
+  useEffect(() => {
+    if (metodo !== "PayPal" || !paypalId || !cuentas) return;
+    let boton;
+    let activo = true;
+    cargarPaypal(paypalId)
+      .then((paypal) => {
+        if (!activo || !botonPaypal.current) return;
+        boton = paypal.Buttons({
+          createOrder: async () => {
+            const res = await API.post("/payments/paypal", null, { params: cupon ? { coupon: cupon } : {} });
+            return res.data.id;
+          },
+          onApprove: (datos) => comprar("PayPal", datos.orderID),
+          onError: (err) => setError(mensajeDeError(err, "PayPal no pudo procesar el pago.")),
+        });
+        return boton.render(botonPaypal.current);
+      })
+      .catch((err) => activo && setError(err.message));
+    return () => {
+      activo = false;
+      boton?.close();
+    };
+  }, [metodo, paypalId, cuentas, cupon]);
+
+  const pagar = (e) => {
+    e.preventDefault();
+    if (typeof metodo === "number") {
+      const elegido = guardados.find((g) => g.id === metodo);
+      return comprar(`${elegido.type} ${elegido.maskedData}`.slice(0, 50));
+    }
+    // De la tarjeta escrita no se envía nada a la API: el pago es simulado
+    comprar(metodo);
   };
 
-  if (loadingAuth) {
-    return <p className="mt-4 text-center">Cargando autenticación...</p>;
-  }
-  if (!user) {
-    return null;
-  }
+  if (loadingAuth || !user) return null;
+
+  const opcion = (valor, titulo, detalle) => (
+    <label key={valor} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 ${metodo === valor ? "border-verde" : "border-borde"}`}>
+      <input type="radio" name="metodo" checked={metodo === valor} onChange={() => setMetodo(valor)} />
+      <span>
+        <span className="font-medium">{titulo}</span>
+        {detalle && <span className="block text-sm text-suave">{detalle}</span>}
+      </span>
+    </label>
+  );
+  const cambiar = (nombre) => (e) => setTarjeta({ ...tarjeta, [nombre]: e.target.value });
+  const conBotonDePaypal = metodo === "PayPal" && paypalId;
 
   return (
-    <div className="max-w-5xl mx-auto mt-8 px-2">
-      <Breadcrumb
-        items={[
-          { label: "Inicio", href: "/" },
-          { label: "Carrito", href: "/cart" },
-          { label: "Pago", href: "/payment" },
-        ]}
-      />
+    <div className="mx-auto max-w-4xl">
+      <Breadcrumb items={[{ label: "Inicio", href: "/" }, { label: "Carrito", href: "/cart" }, { label: "Pago" }]} />
+      <h1 className="mt-6 text-2xl font-bold">Elige cómo pagar</h1>
+      <p className="mt-2 text-suave">Esta es una demostración: no se cobra dinero real. No escribas los datos de una tarjeta verdadera.</p>
 
-      <Typography variant="h5" fontWeight="bold" mb={4} className="flex items-center gap-2">
-        <PaymentIcon /> Opciones de Pago
-      </Typography>
+      <form onSubmit={pagar} className="mt-6 grid items-start gap-6 md:grid-cols-[1fr_18rem]">
+        <div className="space-y-3">
+          {guardados.map((g) => opcion(g.id, g.type, g.maskedData))}
+          {opcion("Tarjeta", "Tarjeta nueva", "Pago simulado")}
+          {opcion("PayPal", "PayPal", paypalId ? "Modo de prueba de PayPal" : "Pago simulado")}
 
-      <div className="flex flex-col md:flex-row gap-6">
-        {/* Métodos guardados */}
-        <div className="flex-1">
-          <Card className="shadow-md mb-4">
-            <CardContent>
-              <Typography variant="h6" fontWeight="bold" mb={2}>
-                Métodos Guardados
-              </Typography>
-              {paymentMethods.length === 0 ? (
-                <Typography color="text.secondary">No tienes métodos guardados.</Typography>
-              ) : (
-                <div className="space-y-2">
-                  {paymentMethods.map((pm) => (
-                    <div key={pm.id} className="border p-2 rounded flex items-center gap-2 bg-gray-50">
-                      <input
-                        type="radio"
-                        name="savedMethod"
-                        checked={selectedMethodId === pm.id}
-                        onChange={() => handleSelectMethod(pm.id)}
-                      />
-                      <div>
-                        <Typography variant="body2" fontWeight="bold">
-                          {pm.type}
-                        </Typography>
-                        <Typography variant="caption">{pm.maskedData}</Typography>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {metodo === "Tarjeta" && (
+            <div className="grid grid-cols-3 gap-4 rounded-xl border border-borde bg-superficie p-5">
+              <label className="col-span-3 text-sm font-medium">Número de tarjeta
+                <input required inputMode="numeric" minLength={13} maxLength={19} placeholder="4242 4242 4242 4242" value={tarjeta.numero} onChange={cambiar("numero")} className={campo} />
+              </label>
+              <label className="col-span-3 text-sm font-medium">Titular
+                <input required maxLength={60} value={tarjeta.titular} onChange={cambiar("titular")} className={campo} />
+              </label>
+              <label className="text-sm font-medium">Mes
+                <input required pattern="0[1-9]|1[0-2]" title="Dos números, de 01 a 12" maxLength={2} placeholder="09" value={tarjeta.mes} onChange={cambiar("mes")} className={campo} />
+              </label>
+              <label className="text-sm font-medium">Año
+                <input required pattern="[0-9]{2}" title="Dos números" maxLength={2} placeholder="29" value={tarjeta.anio} onChange={cambiar("anio")} className={campo} />
+              </label>
+              <label className="text-sm font-medium">CVV
+                <input required pattern="[0-9]{3,4}" title="Tres o cuatro números" maxLength={4} placeholder="123" value={tarjeta.cvv} onChange={cambiar("cvv")} className={campo} />
+              </label>
+            </div>
+          )}
         </div>
 
-        {/* Nuevo método efímero */}
-        <div className="flex-1">
-          <Card className="shadow-md">
-            <CardContent>
-              <Typography variant="h6" fontWeight="bold" mb={2}>
-                Pagar con Nuevo Método
-              </Typography>
-              <div className="mb-3">
-                <label className="block font-medium mb-1">Tipo de Método</label>
-                <select
-                  value={methodType}
-                  onChange={(e) => {
-                    setMethodType(e.target.value);
-                    setSelectedMethodId(0);
-                    setCardNumber("");
-                    setCardHolder("");
-                    setMonth("");
-                    setYear("");
-                    setCvv("");
-                    setPaypalEmail("");
-                  }}
-                  className="border p-2 rounded w-full"
-                >
-                  <option value="">-- Seleccionar --</option>
-                  <option value="Tarjeta">Tarjeta</option>
-                  <option value="PayPal">PayPal</option>
-                </select>
-              </div>
-
-              {methodType === "Tarjeta" && (
-                <div className="bg-gray-50 p-3 rounded shadow-inner space-y-2">
-                  <TextField
-                    label="Número de Tarjeta"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value)}
-                    size="small"
-                    fullWidth
-                  />
-                  <TextField
-                    label="Titular"
-                    value={cardHolder}
-                    onChange={(e) => setCardHolder(e.target.value)}
-                    size="small"
-                    fullWidth
-                  />
-                  <div className="flex gap-2">
-                    <TextField
-                      label="Mes (MM)"
-                      placeholder="01-12"
-                      inputProps={{ maxLength: 2 }}
-                      value={month}
-                      onChange={(e) => setMonth(e.target.value)}
-                      size="small"
-                      fullWidth
-                    />
-                    <TextField
-                      label="Año (YY)"
-                      placeholder="23, 24..."
-                      inputProps={{ maxLength: 2 }}
-                      value={year}
-                      onChange={(e) => setYear(e.target.value)}
-                      size="small"
-                      fullWidth
-                    />
-                  </div>
-                  <TextField
-                    label="CVV"
-                    value={cvv}
-                    onChange={(e) => setCvv(e.target.value)}
-                    size="small"
-                    fullWidth
-                  />
-                </div>
-              )}
-
-              {methodType === "PayPal" && (
-                <div className="bg-gray-50 p-3 rounded shadow-inner space-y-2">
-                  <TextField
-                    label="Correo de PayPal"
-                    type="email"
-                    value={paypalEmail}
-                    onChange={(e) => setPaypalEmail(e.target.value)}
-                    size="small"
-                    fullWidth
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      <div className="mt-6 flex justify-between">
-        <Button onClick={handleGoBack} variant="outlined" color="secondary">
-          Volver
-        </Button>
-        <Button onClick={handlePay} variant="contained" color="primary">
-          Pagar
-        </Button>
-      </div>
-
-      {/* Snackbar */}
-      <Snackbar
-        open={snackOpen}
-        autoHideDuration={3000}
-        onClose={closeSnack}
-        anchorOrigin={{ vertical: "top", horizontal: "right" }}
-      >
-        <Alert onClose={closeSnack} severity={snackType} sx={{ width: "100%" }}>
-          {snackMsg}
-        </Alert>
-      </Snackbar>
+        <aside className="rounded-xl border border-borde bg-superficie p-5">
+          <h2 className="font-semibold">Total a pagar</h2>
+          {cuentas && (
+            <>
+              {cuentas.descuento > 0 && <p className="mt-1 text-sm text-suave">Incluye el cupón {cuentas.cupon}: -{dinero(cuentas.descuento)}</p>}
+              <p className="mt-2 text-3xl font-bold text-precio">{dinero(cuentas.total)}</p>
+            </>
+          )}
+          {error && <p role="alert" className="mt-3 text-sm font-medium text-rojo">{error}</p>}
+          <div className="mt-5 space-y-3">
+            {conBotonDePaypal ? (
+              <div ref={botonPaypal} />
+            ) : (
+              <button type="submit" disabled={pagando || !cuentas} className="btn-primary w-full">{pagando ? "Procesando..." : "Pagar"}</button>
+            )}
+            <button type="button" onClick={() => router.push("/cart")} className="btn-secondary w-full">Volver al carrito</button>
+          </div>
+        </aside>
+      </form>
     </div>
   );
 }

@@ -51,6 +51,7 @@ export default function AnalysisPage() {
   const [topProducts, setTopProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [chartData, setChartData] = useState({});
+  const [pocoStock, setPocoStock] = useState([]);
 
   useEffect(() => {
     if (!loadingAuth) {
@@ -81,11 +82,15 @@ export default function AnalysisPage() {
       const userOnly = usersRes.data.filter((u) => u.role === "User");
       setTotalUsers(userOnly.length);
 
-      const productsRes = await API.get("/products");
-      setTopProducts(productsRes.data.slice(0, 3));
+      // Productos que se están agotando
+      const pocoRes = await API.get("/products/lowstock");
+      setPocoStock(pocoRes.data);
+
+      const topRes = await API.get("/products/bestsellers");
+      setTopProducts(topRes.data);
 
       const chartOrders = notCanceled;
-      const labels = chartOrders.map((o) => `Order#${o.id}`);
+      const labels = chartOrders.map((o) => `Pedido #${o.id}`);
       const dataVals = chartOrders.map((o) => o.totalAmount);
 
       setChartData({
@@ -171,7 +176,7 @@ export default function AnalysisPage() {
               {/* Tarjeta de Usuarios */}
               <div className={`p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-purple-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                  Usuarios (role=User)
+                  Clientes
                 </Typography>
                 <Typography variant="h5" fontWeight="bold">
                   {totalUsers}
@@ -204,7 +209,7 @@ export default function AnalysisPage() {
               {/* Tarjeta de Top Productos */}
               <div className={`p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-yellow-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                  Top 3 Productos (demo)
+                  Los 3 más vendidos
                 </Typography>
                 {topProducts.length === 0 ? (
                   <Typography variant="body2" className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
@@ -213,12 +218,28 @@ export default function AnalysisPage() {
                 ) : (
                   <ul className="list-disc ml-5 text-sm">
                     {topProducts.map((p) => (
-                      <li key={p.id}>{p.name}</li>
+                      <li key={p.id}>{p.name} ({p.sold} vendidos)</li>
                     ))}
                   </ul>
                 )}
               </div>
               
+              {/* Aviso de productos que se están agotando */}
+              <div className={`md:col-span-2 p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-red-50'}`}>
+                <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                  Se están agotando
+                </Typography>
+                {pocoStock.length === 0 ? (
+                  <Typography variant="body2">Todos los productos tienen suficiente stock.</Typography>
+                ) : (
+                  <ul className="list-disc ml-5 text-sm">
+                    {pocoStock.map((p) => (
+                      <li key={p.id}>{p.name}: {p.stock === 0 ? "agotado" : `quedan ${p.stock}`}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
               {/* Tarjeta del Gráfico */}
               <div className={`md:col-span-2 p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-gray-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>

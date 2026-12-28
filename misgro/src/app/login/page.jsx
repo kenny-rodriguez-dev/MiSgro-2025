@@ -122,7 +122,11 @@ export default function LoginPage() {
         );
       }
     } catch (err) {
-      // Con el interceptor corregido, este bloque AHORA SÍ se ejecutará para errores 401 en esta página.
+      // La contraseña es correcta, pero falta confirmar el correo: lleva a la pantalla del código
+      if (err.response?.data?.needsConfirmation) {
+        router.push(`/confirmar-correo?email=${encodeURIComponent(email)}`);
+        return;
+      }
       let message = "Error al iniciar sesión. Por favor, intente de nuevo.";
       if (err.response?.data) {
         if (typeof err.response.data === 'object' && err.response.data.message) {

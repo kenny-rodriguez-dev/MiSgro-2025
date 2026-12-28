@@ -45,7 +45,7 @@ export default function IvaEnvioPage() {
         // Mantenemos el discount global que ya existe
         globalDiscountPercent: oldSet.data.globalDiscountPercent,
       };
-      await API.put("/settings?role=Admin", payload);
+      await API.put("/settings", payload);
       openSnack("Configuración de IVA y Envío actualizada", "success");
     } catch {
       openSnack("Error al actualizar configuración", "error");

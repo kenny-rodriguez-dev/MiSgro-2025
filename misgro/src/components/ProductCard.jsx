@@ -9,7 +9,10 @@ import { CartContext } from "../context/CartContext";
 import { WishlistContext } from "../context/WishlistContext";
 import { useAviso } from "../context/AvisoContext";
 import { calcularPrecio } from "../utils/precio";
+import { useResumenOpiniones } from "../utils/opiniones";
 import { urlImagen } from "../services/api";
+import Estrellas from "./Estrellas";
+import HtmlSeguro from "./HtmlSeguro";
 
 // Tarjeta de producto. Es la misma en la portada, el catálogo y los productos relacionados
 export default function ProductCard({ product, descuentoGlobal = 0 }) {
@@ -22,6 +25,7 @@ export default function ProductCard({ product, descuentoGlobal = 0 }) {
   const enFavoritos = wishlistItems.some((item) => item.id === product.id);
   const agotado = product.stock <= 0;
   const { porcentaje, final } = calcularPrecio(product, descuentoGlobal);
+  const opiniones = useResumenOpiniones(product.id);
 
   const agregarAlCarrito = async () => {
     if (!user) return pedirSesion("Inicia sesión para agregar productos al carrito.");
@@ -73,10 +77,13 @@ export default function ProductCard({ product, descuentoGlobal = 0 }) {
           </Link>
         </h3>
         {product.shortDescription && (
-          <div
-            className="mt-1 line-clamp-2 text-xs text-suave sm:text-sm"
-            dangerouslySetInnerHTML={{ __html: product.shortDescription }}
-          />
+          <HtmlSeguro className="mt-1 line-clamp-2 text-xs text-suave sm:text-sm" html={product.shortDescription} />
+        )}
+        {opiniones && (
+          <p className="mt-2 flex items-center gap-1 text-xs text-suave">
+            <Estrellas valor={opiniones.average} />
+            <span>({opiniones.count})</span>
+          </p>
         )}
         <div className="mt-auto pt-3">
           <p className="flex flex-wrap items-baseline gap-x-2">

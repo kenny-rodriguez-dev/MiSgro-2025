@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { CartContext } from "../../context/CartContext";
 import { AuthContext } from "../../context/AuthContext";
 import API, { urlImagen } from "../../services/api";
+import { calcularPrecio, dinero } from "../../utils/precio";
+import { mensajeDeError } from "../../utils/errores";
 
 /* MUI (usado para componentes base, el estilo principal es con Tailwind) */
 import {
@@ -84,10 +86,13 @@ export default function CartPage() {
     const { user, loadingAuth } = useContext(AuthContext);
     const router = useRouter();
 
-    const [taxRate, setTaxRate] = useState(0);
-    const [shippingCost, setShippingCost] = useState(0);
     const [globalDiscountPercent, setGlobalDiscountPercent] = useState(0);
-    const [extraTaxes, setExtraTaxes] = useState([]);
+    // Las cifras del resumen las calcula la API, así el carrito y el pago siempre muestran lo mismo
+    const [cuentas, setCuentas] = useState(null);
+    const [errorCuentas, setErrorCuentas] = useState("");
+    const [cupon, setCupon] = useState("");             // Cupón ya aplicado
+    const [cuponEscrito, setCuponEscrito] = useState(""); // Lo que se está escribiendo
+    const [errorCupon, setErrorCupon] = useState("");
     const [toastMessage, setToastMessage] = useState("");
     const [toastType, setToastType] = useState("success");
     const [openSnackbar, setOpenSnackbar] = useState(false);
@@ -107,12 +112,43 @@ export default function CartPage() {
     useEffect(() => {
         if (!loadingAuth) {
             if (!user) { router.push("/login"); }
-            else { fetchSettings(); fetchExtraTaxes(); loadClientData(user.id); loadAddresses(user.id); loadBilling(user.id); }
+            else { fetchSettings(); loadClientData(user.id); loadAddresses(user.id); loadBilling(user.id); }
         }
     }, [loadingAuth, user, router]);
 
-    const fetchSettings = async () => { try { const r = await API.get("/settings"); setTaxRate(r.data.taxRate); setShippingCost(r.data.shippingCost); setGlobalDiscountPercent(r.data.globalDiscountPercent || 0); } catch { } };
-    const fetchExtraTaxes = async () => { try { const r = await API.get("/extrataxes"); setExtraTaxes(r.data.filter(x => x.isActive)); } catch { } };
+    const fetchSettings = async () => { try { const r = await API.get("/settings"); setGlobalDiscountPercent(r.data.globalDiscountPercent || 0); } catch { } };
+
+    const pedirCuentas = (codigo) => API.get("/orders/quote", { params: codigo ? { coupon: codigo } : {} });
+
+    // Cada vez que cambia el carrito, vuelve a pedir las cifras
+    useEffect(() => {
+        if (!user || cartItems.length === 0) return;
+        let activo = true;
+        pedirCuentas(cupon)
+            .then((r) => { if (activo) { setCuentas(r.data); setErrorCuentas(""); } })
+            .catch(async (err) => {
+                if (!activo) return;
+                // Si el cupón dejó de servir (por ejemplo, la compra bajó del mínimo), se quita y se avisa
+                if (cupon) { setErrorCupon(mensajeDeError(err)); setCupon(""); }
+                else { setCuentas(null); setErrorCuentas(mensajeDeError(err)); }
+            });
+        return () => { activo = false; };
+    }, [user, cartItems, cupon]);
+
+    const aplicarCupon = async (e) => {
+        e.preventDefault();
+        const codigo = cuponEscrito.trim();
+        if (!codigo) return;
+        setErrorCupon("");
+        try {
+            await pedirCuentas(codigo);
+            setCupon(codigo);
+            setCuponEscrito("");
+        } catch (err) {
+            setErrorCupon(mensajeDeError(err));
+        }
+    };
+
     const loadClientData = async (userId) => { try { const r = await API.get(`/myaccount/clientdata?userId=${userId}`); setClientDataList(r.data); } catch { } };
     const loadAddresses = async (userId) => { try { const r = await API.get(`/myaccount/addresses?userId=${userId}`); setShippingList(r.data); } catch { } };
     const loadBilling = async (userId) => { try { const r = await API.get(`/myaccount/billingdetails?userId=${userId}`); setBillingList(r.data); } catch { } };
@@ -124,16 +160,6 @@ export default function CartPage() {
     const handleConfirmDelete = () => { if (deleteItemId) { removeFromCart(deleteItemId); showToast("Producto eliminado.", "warning"); } handleCloseDialog(); };
     const handleIncrement = (item) => { if (item.stock && item.quantity >= item.stock) { showToast("No hay más stock.", "error"); return; } updateCartQuantity(item.id, item.quantity + 1); };
     const handleDecrement = (item) => { if (item.quantity > 1) { updateCartQuantity(item.id, item.quantity - 1); } };
-
-    const subtotal = cartItems.reduce((acc, item) => {
-        let p = item.price;
-        if (item.isDiscountActive && item.discountPercent > 0) p -= p * (item.discountPercent / 100);
-        if (globalDiscountPercent > 0) p -= p * (globalDiscountPercent / 100);
-        return acc + (p < 0 ? 0 : p) * item.quantity;
-    }, 0);
-    const taxAmount = subtotal * (taxRate / 100);
-    const extraTaxesTotal = extraTaxes.reduce((acc, et) => acc + (et.isPercentage ? subtotal * (et.value / 100) : et.value), 0);
-    const total = subtotal + taxAmount + extraTaxesTotal + shippingCost;
 
     const handleSelectClientData = (id) => { setSelectedClientDataId(id); const c = clientDataList.find(x => x.id === parseInt(id)); setClientData(c ? { ...c, companyName: c.companyName || "", orderNotes: c.orderNotes || "" } : { firstName: "", lastName: "", companyName: "", phone: "", email: "", identification: "", orderNotes: "" }); };
     const handleSelectShipping = (id) => {
@@ -153,29 +179,62 @@ export default function CartPage() {
     const handleBillingChange = (e) => { setBillingData({ ...billingData, [e.target.name]: e.target.value }); };
 
     const handleContinuePayment = () => {
+        if (!cuentas) { showToast(errorCuentas || "Espera un momento, estamos calculando el total.", "error"); return; }
         const fieldsToValidate = [{ data: clientData, fields: ["firstName", "lastName", "phone", "email", "identification"], msg: "Completa los datos de cliente requeridos." }, { data: shippingData, fields: ["country", "province", "city", "postalCode", "addressLine"], msg: "Completa la dirección de envío." }];
         if (!useSameAddressForBilling) { fieldsToValidate.push({ data: billingData, fields: ["country", "region", "city", "addressLine1"], msg: "Completa los datos de facturación." }); }
         for (const v of fieldsToValidate) { if (v.fields.some(field => !v.data[field]?.trim())) { showToast(v.msg, "error"); return; } }
         localStorage.setItem("temp_client", JSON.stringify(clientData));
         localStorage.setItem("temp_shipping", JSON.stringify(shippingData));
         localStorage.setItem("temp_billing", JSON.stringify(useSameAddressForBilling ? { country: shippingData.country, region: shippingData.province, city: shippingData.city, addressLine1: shippingData.addressLine, addressLine2: "" } : billingData));
+        localStorage.setItem("temp_coupon", cupon);
         router.push("/payment");
     };
 
     if (loadingAuth) return <div className="flex justify-center items-center h-screen"><Typography>Cargando...</Typography></div>;
     if (!user) return null;
 
-    const OrderSummary = () => (
+    // Una fila del resumen
+    const fila = (titulo, monto) => (
+        <div key={titulo} className="flex items-center justify-between"><dt className="text-sm text-gray-600">{titulo}</dt><dd className="text-sm font-medium text-gray-900">{monto}</dd></div>
+    );
+
+    // Es una función y no un componente: así el campo del cupón no pierde el foco al escribir
+    const resumen = () => (
         <div className="bg-white rounded-lg shadow-md p-6">
             <Typography variant="h6" className="font-medium text-gray-900 mb-4">Resumen del pedido</Typography>
-            <dl className="space-y-4">
-                <div className="flex items-center justify-between"><dt className="text-sm text-gray-600">Subtotal</dt><dd className="text-sm font-medium text-gray-900">${subtotal.toFixed(2)}</dd></div>
-                <div className="border-t border-gray-200 pt-4 flex items-center justify-between"><dt className="text-sm text-gray-600">IVA ({taxRate}%)</dt><dd className="text-sm font-medium text-gray-900">${taxAmount.toFixed(2)}</dd></div>
-                {extraTaxes.map(et => (<div key={et.id} className="flex items-center justify-between"><dt className="text-sm text-gray-600">{et.name} {et.isPercentage && `(${et.value}%)`}</dt><dd className="text-sm font-medium text-gray-900">+${(et.isPercentage ? subtotal * (et.value / 100) : et.value).toFixed(2)}</dd></div>))}
-                <div className="border-t border-gray-200 pt-4 flex items-center justify-between"><dt className="text-sm text-gray-600">Envío</dt><dd className="text-sm font-medium text-gray-900">${shippingCost.toFixed(2)}</dd></div>
-                <Divider />
-                <div className="flex items-center justify-between text-base font-medium text-gray-900"><dt>Total</dt><dd>${total.toFixed(2)}</dd></div>
-            </dl>
+            {errorCuentas && <p role="alert" className="mb-4 text-sm font-medium text-red-700">{errorCuentas}</p>}
+            {cuentas && (
+                <dl className="space-y-4">
+                    {fila("Subtotal", dinero(cuentas.subtotal))}
+                    {cuentas.descuento > 0 && fila(`Cupón ${cuentas.cupon}`, `-${dinero(cuentas.descuento)}`)}
+                    {fila(`IVA (${cuentas.tasaIva}%)`, dinero(cuentas.iva))}
+                    {cuentas.impuestosExtra.map((e) => fila(e.esPorcentaje ? `${e.nombre} (${e.valor}%)` : e.nombre, dinero(e.monto)))}
+                    {fila("Envío", dinero(cuentas.envio))}
+                    <Divider />
+                    <div className="flex items-center justify-between text-base font-medium text-gray-900"><dt>Total</dt><dd>{dinero(cuentas.total)}</dd></div>
+                </dl>
+            )}
+            <div className="mt-6 border-t border-gray-200 pt-4">
+                {cupon ? (
+                    <p className="flex items-center justify-between text-sm">
+                        <span>Cupón <strong>{cupon.toUpperCase()}</strong> aplicado</span>
+                        <button onClick={() => setCupon("")} className="cursor-pointer font-medium text-red-700 hover:underline">Quitar</button>
+                    </p>
+                ) : (
+                    <form onSubmit={aplicarCupon} className="flex gap-2">
+                        <input
+                            aria-label="Código de cupón"
+                            placeholder="Código de cupón"
+                            value={cuponEscrito}
+                            onChange={(e) => setCuponEscrito(e.target.value)}
+                            maxLength={30}
+                            className="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm uppercase placeholder:normal-case"
+                        />
+                        <button type="submit" className="btn-secondary px-4! py-2! text-sm">Aplicar</button>
+                    </form>
+                )}
+                {errorCupon && <p role="alert" className="mt-2 text-sm text-red-700">{errorCupon}</p>}
+            </div>
         </div>
     );
 
@@ -211,7 +270,7 @@ export default function CartPage() {
                                             <TableHead><TableRow><TableCell align="center" sx={{width: '40%'}}><strong>Producto</strong></TableCell><TableCell align="center" sx={{width: '15%'}}><strong>Precio</strong></TableCell><TableCell align="center" sx={{width: '20%'}}><strong>Cantidad</strong></TableCell><TableCell align="center" sx={{width: '15%'}}><strong>Subtotal</strong></TableCell><TableCell sx={{width: '10%'}}></TableCell></TableRow></TableHead>
                                             <TableBody>
                                                 {cartItems.map((item) => {
-                                                    const finalPrice = item.price - (item.price * ((item.discountPercent || 0) / 100)) - (item.price * (globalDiscountPercent / 100));
+                                                    const finalPrice = calcularPrecio(item, globalDiscountPercent).final;
                                                     return (
                                                         <TableRow key={item.id} hover>
                                                             <TableCell><div className="flex items-center gap-4"><img src={urlImagen(item.imageUrl)} alt={item.name} className="w-16 h-16 object-cover rounded-md" /><div><Typography className="font-semibold">{item.name}</Typography><Typography variant="body2" color="text.secondary">Stock: {item.stock}</Typography></div></div></TableCell>
@@ -227,7 +286,7 @@ export default function CartPage() {
                                     </div>
                                     <div className="block md:hidden divide-y divide-gray-200">
                                         {cartItems.map((item) => {
-                                            const finalPrice = item.price - (item.price * ((item.discountPercent || 0) / 100)) - (item.price * (globalDiscountPercent / 100));
+                                            const finalPrice = calcularPrecio(item, globalDiscountPercent).final;
                                             return (
                                                 <div key={item.id} className="py-6 px-2 text-center">
                                                     <Typography className="font-semibold text-lg mb-3">{item.name}</Typography>
@@ -250,7 +309,7 @@ export default function CartPage() {
                                 </CardContent>
                             </Card>
 
-                            <div className="block lg:hidden mt-6"><OrderSummary /></div>
+                            <div className="block lg:hidden mt-6">{resumen()}</div>
                             
                             <div className="mt-10 space-y-8">
                                 <div className="bg-white p-6 rounded-lg shadow"><Typography variant="h6" className="mb-4">Datos de Cliente</Typography><FormSelect label="Usar datos guardados" value={selectedClientDataId} onChange={e => handleSelectClientData(e.target.value)} options={[{ value: "0", label: '-- Nuevo --' }, ...clientDataList.map(c => ({ value: c.id, label: `${c.firstName} ${c.lastName}` }))]} /><div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4"><FormInput label="Nombre" name="firstName" value={clientData.firstName} onChange={handleClientChange} required /><FormInput label="Apellidos" name="lastName" value={clientData.lastName} onChange={handleClientChange} required /><FormInput label="Teléfono" name="phone" value={clientData.phone} onChange={handleClientChange} required /><FormInput label="Email" name="email" value={clientData.email} onChange={handleClientChange} type="email" required /><FormInput label="Identificación (DNI/Cédula)" name="identification" value={clientData.identification} onChange={handleClientChange} required /><FormInput label="Empresa (Opcional)" name="companyName" value={clientData.companyName} onChange={handleClientChange} /><div className="sm:col-span-2"><label htmlFor="orderNotes" className="block text-sm font-medium text-gray-700">Notas del pedido (Opcional)</label><textarea id="orderNotes" name="orderNotes" rows={3} value={clientData.orderNotes} onChange={handleClientChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"></textarea></div></div></div>
@@ -260,7 +319,7 @@ export default function CartPage() {
                         </section>
 
                         <aside className="hidden lg:block lg:col-span-5 lg:sticky lg:top-24">
-                            <OrderSummary />
+                            {resumen()}
                             <div className="mt-6"><FinalActionButtons /></div>
                         </aside>
                         
