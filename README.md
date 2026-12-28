@@ -29,7 +29,8 @@ En la pantalla **Iniciar Sesión** hay un botón para entrar con cada cuenta de 
 Al arrancar, la API prepara la tienda por sí sola:
 
 * Crea la base de datos y sus tablas si todavía no existen.
-* Agrega 3 usuarios, 5 categorías, 18 productos con imagen y 8 pedidos de ejemplo.
+* Agrega 3 usuarios, 5 categorías, 18 productos con imagen, 8 pedidos, 2 cupones y 3 opiniones de ejemplo.
+* Si la base es de una versión anterior, le agrega las columnas y tablas que falten, sin borrar nada.
 * Restaura las cuentas de prueba y repone los productos agotados o borrados.
 
 Se puede ejecutar muchas veces sin duplicar nada. El código está en `Proyecto_ecommerce/Proyecto_ecommerce/Data/DatosDePrueba.cs`. Para apagarlo, cambia `DatosDePrueba:Activo` a `false` en `appsettings.json`.
@@ -38,14 +39,18 @@ Se puede ejecutar muchas veces sin duplicar nada. El código está en `Proyecto_
 
 ## Características
 
-* **Usuarios y roles:** registro, inicio de sesión con JWT y permisos para Cliente, Supervisor y Admin.
-* **Recuperación de contraseña:** código de 6 dígitos por correo, con vencimiento y límite de intentos.
-* **Catálogo:** búsqueda, filtro por categoría, paginación y varias imágenes por producto.
-* **Carrito y favoritos** guardados en la base de datos.
-* **Pedidos:** cálculo de IVA, envío, descuentos e impuestos extra. El supervisor los envía o los cancela.
-* **Métricas:** usuarios, pedidos, ingresos y gráfico de ventas.
-* **Correos automáticos:** bienvenida, compra, envío y cancelación.
+* **Usuarios y roles:** registro con código de confirmación por correo, inicio de sesión con JWT o con Google y permisos para Cliente, Supervisor y Admin.
+* **Mi cuenta:** cada persona puede cambiar sus datos, recuperar su contraseña con un código o eliminar su cuenta.
+* **Catálogo:** búsqueda, filtro por categoría, orden, favoritos y varias imágenes por producto.
+* **Opiniones:** estrellas, comentario y foto. Solo puede opinar quien compró el producto.
+* **Carrito y cupones:** el total lo calcula la API, así el carrito, el pago y el pedido siempre muestran lo mismo.
+* **Pedidos:** IVA, envío, descuentos e impuestos extra. Cada pedido guarda su desglose y se puede descargar un comprobante en PDF.
+* **Stock seguro:** si dos personas compran la última unidad a la vez, solo una lo logra. Al cancelar un pedido, los productos regresan al stock.
+* **Panel:** productos, categorías, cupones, impuestos, ingresos, los más vendidos y los que se están agotando.
+* **Correos automáticos:** confirmación, bienvenida, compra, envío y cancelación.
 * **Diseño adaptable** a computadora y celular, con modo claro y oscuro.
+
+**Cupones para probar:** `BIENVENIDA10` (10%) y `AHORRA20` (20% desde $100).
 
 ---
 
@@ -56,7 +61,20 @@ Se puede ejecutar muchas veces sin duplicar nada. El código está en `Proyecto_
 | Front-end | Next.js 15, React 19, MUI, Tailwind CSS 4, Axios, Chart.js, SunEditor |
 | Back-end | ASP.NET Core (.NET 9), Entity Framework Core 9, JWT, BCrypt.Net, MailKit |
 | Base de datos | SQL Server (Azure SQL en la demo) |
-| Despliegue | Azure App Service |
+| Pruebas | xUnit, GitHub Actions |
+| Despliegue | Azure App Service, Docker |
+
+---
+
+## Ejecutarlo con Docker
+
+Es la forma más rápida. Solo necesitas Docker:
+
+```bash
+docker compose up --build
+```
+
+Abre http://localhost:3000. La primera vez tarda unos minutos, porque descarga SQL Server.
 
 ---
 
@@ -90,6 +108,18 @@ Abre http://localhost:3000 y entra con una cuenta de prueba.
 
 ---
 
+## Pruebas automáticas
+
+En `Proyecto_ecommerce/Proyecto_ecommerce.Pruebas` están las pruebas de lo más delicado: el cálculo de los pedidos, los cupones, el stock, las opiniones y las cuentas.
+
+```bash
+dotnet test Proyecto_ecommerce/Proyecto_ecommerce.sln
+```
+
+Usan SQL Server LocalDB. También se ejecutan solas en GitHub cada vez que subo un cambio, junto con la compilación de la tienda y de Docker.
+
+---
+
 ## Configuración opcional
 
 Las claves privadas van en `Proyecto_ecommerce/Proyecto_ecommerce/appsettings.Secrets.json`, un archivo que Git ignora. Solo agrega lo que vayas a usar:
@@ -102,12 +132,14 @@ Las claves privadas van en `Proyecto_ecommerce/Proyecto_ecommerce/appsettings.Se
   "Authentication": {
     "Google": { "ClientSecret": "..." },
     "Facebook": { "ClientSecret": "..." }
-  }
+  },
+  "PayPal": { "ClientId": "...", "Secret": "..." }
 }
 ```
 
 * **Sin `Jwt:Key`**, la API crea una clave temporal en desarrollo. En producción es obligatoria.
-* **Sin `Email`**, la tienda funciona igual, pero no envía correos.
+* **Sin `Email`**, la tienda funciona igual, pero no envía correos ni pide confirmar la cuenta.
+* **Sin `PayPal`**, ese pago es simulado. Con las claves de prueba (sandbox) de PayPal Developer aparece su botón oficial, que tampoco cobra dinero real.
 * **Google y Facebook** necesitan claves propias y su dirección de retorno registrada en cada proveedor.
 
 ### El botón de Facebook

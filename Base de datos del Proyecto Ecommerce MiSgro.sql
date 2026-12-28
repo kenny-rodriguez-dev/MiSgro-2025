@@ -1,4 +1,4 @@
--------------------------------------------------------
+﻿-------------------------------------------------------
 -- 1. Crear la Base de Datos (si no existe)
 -------------------------------------------------------
 IF NOT EXISTS(SELECT name FROM sys.databases WHERE name = 'Proyecto_ecommerce')
@@ -411,7 +411,7 @@ GO
 
 -------------------------------------------------------
 -- 17. TABLA: ProductImages
--- (Para m�ltiples im�genes de un producto)
+-- (Para múltiples imágenes de un producto)
 -------------------------------------------------------
 IF OBJECT_ID('dbo.ProductImages', 'U') IS NOT NULL
     DROP TABLE dbo.ProductImages;
@@ -435,3 +435,68 @@ GO
 -- FIN
 -------------------------------------------------------
 PRINT 'Estructura de tablas creada/actualizada exitosamente. Incluye ShortDescription y ProductImages.';
+
+-------------------------------------------------------
+-- 18. COLUMNAS NUEVAS: desglose del pedido y confirmación del correo
+-------------------------------------------------------
+ALTER TABLE dbo.Orders ADD
+    Subtotal DECIMAL(18,2) NULL,
+    DiscountAmount DECIMAL(18,2) NULL,
+    TaxRate DECIMAL(18,2) NULL,
+    TaxAmount DECIMAL(18,2) NULL,
+    ExtraTaxTotal DECIMAL(18,2) NULL,
+    ExtraTaxesDetail NVARCHAR(MAX) NULL,
+    ShippingCost DECIMAL(18,2) NULL,
+    CouponCode NVARCHAR(30) NULL,
+    PaymentMethod NVARCHAR(50) NULL,
+    PaymentReference NVARCHAR(100) NULL;
+GO
+
+ALTER TABLE dbo.Users ADD
+    EmailConfirmed BIT NOT NULL CONSTRAINT DF_Users_EmailConfirmed DEFAULT 1,
+    ConfirmationCodeHash NVARCHAR(100) NULL,
+    ConfirmationExpiresAt DATETIME2 NULL,
+    ConfirmationAttempts INT NOT NULL CONSTRAINT DF_Users_ConfirmationAttempts DEFAULT 0,
+    DeletedAt DATETIME2 NULL;
+GO
+
+-------------------------------------------------------
+-- 19. TABLA: Coupons
+-------------------------------------------------------
+IF OBJECT_ID('dbo.Coupons', 'U') IS NOT NULL
+    DROP TABLE dbo.Coupons;
+GO
+
+CREATE TABLE dbo.Coupons
+(
+    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Code NVARCHAR(30) NOT NULL CONSTRAINT UQ_Coupons_Code UNIQUE,
+    DiscountPercent DECIMAL(18,2) NOT NULL,
+    MinSubtotal DECIMAL(18,2) NOT NULL,
+    MaxUses INT NULL,
+    UsedCount INT NOT NULL,
+    ExpiresAt DATETIME2 NULL,
+    IsActive BIT NOT NULL,
+    CreatedAt DATETIME2 NOT NULL
+);
+GO
+
+-------------------------------------------------------
+-- 20. TABLA: Reviews
+-------------------------------------------------------
+IF OBJECT_ID('dbo.Reviews', 'U') IS NOT NULL
+    DROP TABLE dbo.Reviews;
+GO
+
+CREATE TABLE dbo.Reviews
+(
+    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    ProductId INT NOT NULL CONSTRAINT FK_Reviews_Products REFERENCES dbo.Products(Id) ON DELETE CASCADE,
+    UserId INT NOT NULL CONSTRAINT FK_Reviews_Users REFERENCES dbo.Users(Id) ON DELETE CASCADE,
+    Rating INT NOT NULL,
+    Comment NVARCHAR(1000) NOT NULL,
+    ImageUrl NVARCHAR(300) NULL,
+    CreatedAt DATETIME2 NOT NULL,
+    CONSTRAINT UQ_Reviews_ProductId_UserId UNIQUE (ProductId, UserId)
+);
+GO
