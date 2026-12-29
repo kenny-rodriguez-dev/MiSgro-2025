@@ -40,8 +40,6 @@ namespace Aplicacion.CasosDeUso
             _privacidad = privacidad;
         }
 
-        // COMPRAR -----------------------------------------
-
         // Calcula cuánto cuesta el carrito, sin comprar nada. El carrito y el pago usan estas mismas cifras
         public async Task<Desglose> CotizarAsync(int userId, string? cupon) => (await PrepararAsync(userId, cupon)).Cuentas;
 
@@ -162,8 +160,7 @@ namespace Aplicacion.CasosDeUso
             datos.Billing is { } b ? new OrderBilling { OrderId = pedidoId, Country = b.Country, Region = b.Region, City = b.City, AddressLine1 = b.AddressLine1, AddressLine2 = b.AddressLine2 ?? "" } : null,
             datos.Client is { } c ? new OrderClient { OrderId = pedidoId, FirstName = c.FirstName, LastName = c.LastName, CompanyName = c.CompanyName ?? "", Phone = c.Phone, Email = c.Email, Identification = c.Identification, OrderNotes = c.OrderNotes ?? "" } : null);
 
-        // CONSULTAR ---------------------------------------
-
+        // Todos los pedidos
         public async Task<List<Order>> TodosAsync() => EnHoraDeEcuador(await _pedidos.ListarAsync());
 
         // Pedidos de una persona
@@ -219,8 +216,7 @@ namespace Aplicacion.CasosDeUso
             return pedidos;
         }
 
-        // ENVIAR Y CANCELAR -------------------------------
-
+        // Marca el pedido como enviado y avisa al cliente
         public async Task EnviarAsync(Persona quien, int id, string llegada)
         {
             var pedido = await RevisarCambioAsync(id, await _pedidos.MarcarEnviadoAsync(id, llegada));

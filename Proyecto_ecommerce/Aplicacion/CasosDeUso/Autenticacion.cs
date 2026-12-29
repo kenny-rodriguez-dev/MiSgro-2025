@@ -30,8 +30,7 @@ namespace Aplicacion.CasosDeUso
             _correo = correo;
         }
 
-        // REGISTRO ----------------------------------------
-
+        // Crea la cuenta y envía el código para confirmar el correo
         public async Task<bool> RegistrarAsync(RegisterRequest datos)
         {
             var correo = datos.Email.Trim();
@@ -116,8 +115,7 @@ namespace Aplicacion.CasosDeUso
         // Se crea con un generador seguro, para que no se pueda adivinar
         private static string CodigoDeSeisDigitos() => RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
 
-        // INICIO DE SESIÓN --------------------------------
-
+        // Inicia sesión con el correo y la contraseña
         public async Task<ResultadoDeEntrada> EntrarAsync(LoginRequest datos)
         {
             var usuario = await _usuarios.PorCorreoAsync(datos.Email);
@@ -172,8 +170,7 @@ namespace Aplicacion.CasosDeUso
 
         private static ResultadoDeEntrada Fallo(string mensaje) => new(false, Message: mensaje);
 
-        // CONTRASEÑA --------------------------------------
-
+        // Envía el código para cambiar la contraseña
         public async Task PedirCodigoDeContrasenaAsync(string correo)
         {
             if (string.IsNullOrEmpty(correo)) throw new ReglaDeNegocioException("Email requerido.");

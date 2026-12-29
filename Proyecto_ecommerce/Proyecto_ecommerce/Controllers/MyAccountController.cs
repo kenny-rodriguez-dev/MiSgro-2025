@@ -14,7 +14,7 @@ namespace Proyecto_ecommerce.Controllers
 
         public MyAccountController(ICuenta cuenta) => _cuenta = cuenta;
 
-        // PERFIL ------------------------------------------
+        // Perfil
         // GET: api/MyAccount/profile
         [HttpGet("profile")]
         public async Task<IActionResult> GetProfile() => Ok(await _cuenta.PerfilAsync(Quien.Id));
@@ -36,7 +36,7 @@ namespace Proyecto_ecommerce.Controllers
             return Ok("Tu cuenta fue eliminada.");
         }
 
-        // DIRECCIONES -------------------------------------
+        // Direcciones
         [HttpGet("addresses")]
         public async Task<IActionResult> GetAddresses(int userId) => Ok(await _cuenta.ListarAsync<ShippingAddress>(userId));
 
@@ -54,7 +54,7 @@ namespace Proyecto_ecommerce.Controllers
             return Ok("Dirección eliminada.");
         }
 
-        // MÉTODOS DE PAGO ----------------------------------
+        // Métodos de pago
         [HttpGet("paymentmethods")]
         public async Task<IActionResult> GetPaymentMethods(int userId) => Ok(await _cuenta.ListarAsync<PaymentMethod>(userId));
 
@@ -73,7 +73,7 @@ namespace Proyecto_ecommerce.Controllers
             return Ok("Método de pago eliminado.");
         }
 
-        // DETALLES DE FACTURACIÓN --------------------------
+        // Datos de facturación
         [HttpGet("billingdetails")]
         public async Task<IActionResult> GetBillingDetails(int userId) => Ok(await _cuenta.ListarAsync<BillingDetail>(userId));
 
@@ -91,7 +91,7 @@ namespace Proyecto_ecommerce.Controllers
             return Ok("Eliminado.");
         }
 
-        // DATOS DEL CLIENTE --------------------------------
+        // Datos del cliente
         [HttpGet("clientdata")]
         public async Task<IActionResult> GetClientDatas(int userId) => Ok(await _cuenta.ListarAsync<ClientData>(userId));
 

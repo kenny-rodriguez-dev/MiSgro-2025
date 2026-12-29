@@ -106,8 +106,7 @@ namespace Aplicacion.CasosDeUso
             if (!string.IsNullOrEmpty(anterior) && anterior != producto.ImageUrl) _imagenes.Borrar(anterior);
         }
 
-        // MÁS IMÁGENES DEL PRODUCTO -----------------------
-
+        // Imágenes extra del producto
         public Task<List<ProductImage>> ImagenesAsync(int productoId) => _productos.ImagenesAsync(productoId);
 
         // Agrega más imágenes al producto

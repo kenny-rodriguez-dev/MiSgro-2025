@@ -71,8 +71,7 @@ namespace Aplicacion.CasosDeUso
             if (cantidad > stock) throw new ReglaDeNegocioException($"Solo quedan {stock} unidades.");
         }
 
-        // FAVORITOS ---------------------------------------
-
+        // Productos favoritos
         public Task<List<Product>> FavoritosAsync(int userId) => _carrito.FavoritosAsync(userId);
 
         // Agrega un favorito, si no estaba ya
