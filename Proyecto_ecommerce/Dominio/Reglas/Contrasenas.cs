@@ -9,6 +9,7 @@ namespace Dominio.Reglas
 
         private static readonly Regex Segura = new(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$");
 
+        // Revisa que la contraseña sea segura
         public static void Revisar(string contrasena, string nombre = "La contraseña")
         {
             if (!Segura.IsMatch(contrasena))

@@ -30,12 +30,14 @@ namespace Aplicacion.CasosDeUso
             _trabajo = trabajo;
         }
 
+        // Datos de la persona
         public async Task<PerfilDto> PerfilAsync(int userId)
         {
             var u = await _usuarios.ObtenerAsync(userId) ?? throw ReglaDeNegocioException.NoEncontrado("Usuario no encontrado.");
             return new PerfilDto(u.FirstName, u.LastName, u.Email, u.CreatedAt, u.PasswordHash != "");
         }
 
+        // Cambia el nombre y el apellido
         public async Task EditarAsync(int userId, ProfileRequest datos)
         {
             var usuario = await ObtenerPropiaAsync(userId);
@@ -79,6 +81,7 @@ namespace Aplicacion.CasosDeUso
 
         public Task<List<T>> ListarAsync<T>(int userId) where T : class, IDatoDeCliente => _datos.ListarAsync<T>(userId);
 
+        // Guarda un dato, si no llegó al máximo permitido
         public async Task GuardarAsync<T>(int userId, T dato, string mensajeSiHayMuchos) where T : class, IDatoDeCliente
         {
             if (await _usuarios.ObtenerAsync(userId) == null) throw ReglaDeNegocioException.NoEncontrado("Usuario no encontrado.");

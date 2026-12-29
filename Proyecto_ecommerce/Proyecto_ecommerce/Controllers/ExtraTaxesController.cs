@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Impuestos extra. Verlos es público, cambiarlos es solo para el Admin
     public class ExtraTaxesController : ControladorBase
     {
         private readonly IAjustes _ajustes;

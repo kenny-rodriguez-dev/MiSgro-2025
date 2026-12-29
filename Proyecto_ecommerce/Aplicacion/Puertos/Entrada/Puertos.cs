@@ -21,6 +21,7 @@ namespace Aplicacion.Puertos.Entrada
         Task CambiarContrasenaAsync(ChangePasswordRequest datos);
     }
 
+    // Cuenta de la persona
     public interface ICuenta
     {
         Task<PerfilDto> PerfilAsync(int userId);
@@ -33,6 +34,7 @@ namespace Aplicacion.Puertos.Entrada
         Task BorrarAsync<T>(int userId, int id, string mensajeSiNoExiste) where T : class, IDatoDeCliente;
     }
 
+    // Productos
     public interface ICatalogo
     {
         Task<List<Product>> ProductosAsync();
@@ -50,6 +52,7 @@ namespace Aplicacion.Puertos.Entrada
         Task BorrarImagenAsync(int productoId, int imagenId);
     }
 
+    // Categorías
     public interface ICategorias
     {
         Task<List<Category>> ListarAsync();
@@ -62,6 +65,7 @@ namespace Aplicacion.Puertos.Entrada
         Task AsignarAsync(int productoId, IReadOnlyCollection<int> categorias);
     }
 
+    // Carrito y favoritos
     public interface ICarrito
     {
         Task<List<ItemDeCarritoDto>> VerAsync(int userId);
@@ -74,6 +78,7 @@ namespace Aplicacion.Puertos.Entrada
         Task QuitarFavoritoAsync(int userId, int productoId);
     }
 
+    // Pedidos
     public interface IPedidos
     {
         Task<Desglose> CotizarAsync(int userId, string? cupon);
@@ -89,6 +94,7 @@ namespace Aplicacion.Puertos.Entrada
         Task CancelarAsync(Persona quien, int id, string motivo);
     }
 
+    // Opiniones
     public interface IOpiniones
     {
         Task<List<ResumenDeOpinionesDto>> ResumenAsync();
@@ -97,6 +103,7 @@ namespace Aplicacion.Puertos.Entrada
         Task BorrarAsync(Persona quien, int id);
     }
 
+    // Cupones
     public interface ICupones
     {
         Task<List<Coupon>> ListarAsync();
@@ -105,6 +112,7 @@ namespace Aplicacion.Puertos.Entrada
         Task BorrarAsync(int id);
     }
 
+    // IVA, envío, descuento e impuestos extra
     public interface IAjustes
     {
         Task<Setting> VerAsync();
@@ -124,6 +132,7 @@ namespace Aplicacion.Puertos.Entrada
         Task<List<T>> DatosDeClientesAsync<T>(Persona quien) where T : class, IDatoDeCliente;
     }
 
+    // Dice qué datos se pueden mostrar en la demo
     public interface IPrivacidadDemo
     {
         Task<bool> PuedeVerAsync(Persona quien, int userId);

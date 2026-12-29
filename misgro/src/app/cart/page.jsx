@@ -7,7 +7,7 @@ import API, { urlImagen } from "../../services/api";
 import { calcularPrecio, dinero } from "../../utils/precio";
 import { mensajeDeError } from "../../utils/errores";
 
-/* MUI (usado para componentes base, el estilo principal es con Tailwind) */
+// Componentes de Material UI
 import {
     Card,
     CardContent,
@@ -29,13 +29,13 @@ import {
 } from "@mui/material";
 import { RemoveCircle, AddCircle, Delete, UnfoldMore } from "@mui/icons-material";
 
-/* Breadcrumb */
 import Breadcrumb from "../../components/Breadcrumb";
 
-// Definición de colores para consistencia
+// Colores de la tienda
 const milagroGreen = "#008540";
 const milagroRed = "#ED1C24";
 
+// Corta un texto si tiene muchas palabras o letras
 function limitTextWordsAndChars(str, maxWords, maxChars) {
     if (str.length > maxChars) str = str.slice(0, maxChars);
     const words = str.trim().split(/\s+/);
@@ -43,6 +43,7 @@ function limitTextWordsAndChars(str, maxWords, maxChars) {
     return str;
 }
 
+// Campo de texto del formulario
 const FormInput = ({ label, name, value, onChange, type = "text", required = false, placeholder = "" }) => (
     <div>
         <label htmlFor={name} className="block text-sm font-medium text-gray-700">
@@ -61,6 +62,7 @@ const FormInput = ({ label, name, value, onChange, type = "text", required = fal
     </div>
 );
 
+// Lista para elegir
 const FormSelect = ({ label, value, onChange, options }) => (
     <div>
         <label className="block text-sm font-medium text-gray-700">{label}</label>
@@ -81,13 +83,14 @@ const FormSelect = ({ label, value, onChange, options }) => (
     </div>
 );
 
+// Carrito y datos de entrega
 export default function CartPage() {
     const { cartItems, updateCartQuantity, removeFromCart } = useContext(CartContext);
     const { user, loadingAuth } = useContext(AuthContext);
     const router = useRouter();
 
     const [globalDiscountPercent, setGlobalDiscountPercent] = useState(0);
-    // Las cifras del resumen las calcula la API, así el carrito y el pago siempre muestran lo mismo
+    // Los totales los calcula la API, así el carrito y el pago muestran lo mismo
     const [cuentas, setCuentas] = useState(null);
     const [errorCuentas, setErrorCuentas] = useState("");
     const [cupon, setCupon] = useState("");             // Cupón ya aplicado
@@ -178,6 +181,7 @@ export default function CartPage() {
     };
     const handleBillingChange = (e) => { setBillingData({ ...billingData, [e.target.name]: e.target.value }); };
 
+    // Revisa los datos y pasa al pago
     const handleContinuePayment = () => {
         if (!cuentas) { showToast(errorCuentas || "Espera un momento, estamos calculando el total.", "error"); return; }
         const fieldsToValidate = [{ data: clientData, fields: ["firstName", "lastName", "phone", "email", "identification"], msg: "Completa los datos de cliente requeridos." }, { data: shippingData, fields: ["country", "province", "city", "postalCode", "addressLine"], msg: "Completa la dirección de envío." }];
@@ -238,6 +242,7 @@ export default function CartPage() {
         </div>
     );
 
+    // Botones para seguir con el pago
     const FinalActionButtons = () => (
         <div className="flex flex-col gap-4">
             <Button fullWidth variant="contained" size="large" onClick={handleContinuePayment} sx={{ backgroundColor: milagroGreen, color: 'white', '&:hover': { backgroundColor: milagroRed } }}>

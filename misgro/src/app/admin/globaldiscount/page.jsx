@@ -22,22 +22,23 @@ import {
 import Breadcrumb from "../../../components/Breadcrumb";
 import { useRouter } from "next/navigation";
 
+// Descuento para todos los productos de la tienda
 export default function GlobalDiscountPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
 
-  // Global discount se maneja como número
+  // Porcentaje de descuento
   const [globalDiscount, setGlobalDiscount] = useState(0);
-  // Estado para activar o desactivar descuento global
+  // Si el descuento está encendido
   const [globalActive, setGlobalActive] = useState(false);
-  // Estado para determinar si estamos en modo edición (modificar)
+  // Si se está editando
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Dialog de confirmación
+  // Ventana para confirmar
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  // Snackbar
+  // Mensajes
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("success");
@@ -48,7 +49,7 @@ export default function GlobalDiscountPage() {
   };
   const closeSnack = () => setSnackOpen(false);
 
-  // Cargar la configuración actual
+  // Trae el descuento actual
   useEffect(() => {
     if (!loadingAuth && user && user.role === "Admin") {
       loadSetting();
@@ -73,7 +74,7 @@ export default function GlobalDiscountPage() {
 
   const handleDiscountChange = (e) => {
     let value = e.target.value;
-    // Permitir solo dígitos y máximo 3 para llegar a 100
+    // Solo números, hasta 100
     value = value.replace(/\D/g, "");
     if (value.length > 3) {
       value = value.slice(0, 3);
@@ -87,18 +88,17 @@ export default function GlobalDiscountPage() {
     setEditing(true);
   };
 
-  // Al dar clic en Guardar => abrir el diálogo de confirmación
+  // Antes de guardar pide confirmar
   const handleSave = () => {
     setConfirmOpen(true);
   };
 
-  // Resetea los descuentos individuales de todos los productos
+  // Quita el descuento de cada producto
   const resetIndividualDiscounts = async () => {
     try {
       const res = await API.get("/products");
       const allProducts = res.data || [];
       for (const p of allProducts) {
-        // Ponemos discountPercent=0, isDiscountActive=false
         await API.put(`/products/${p.id}`, {
           ...p,
           discountPercent: 0,
@@ -110,16 +110,16 @@ export default function GlobalDiscountPage() {
     }
   };
 
-  // Al confirmar
+  // Guarda el cambio
   const handleConfirmUpdate = async () => {
     setConfirmOpen(false);
     setSaving(true);
 
     try {
-      // 1) reset individual
+      // Primero quita los descuentos de cada producto
       await resetIndividualDiscounts();
 
-      // 2) actualizar en settings => si globalActive=false => discount=0
+      // Después guarda el descuento de la tienda. Si está apagado, queda en 0
       const finalDiscount = globalActive ? parseInt(globalDiscount, 10) : 0;
       const current = await API.get("/settings");
       const finalPayload = {
@@ -129,7 +129,6 @@ export default function GlobalDiscountPage() {
       };
       await API.put("/settings", finalPayload);
 
-      // Mensaje final
       openSnack(
         "Descuento global actualizado y descuento individual reseteado.",
         "success"
@@ -147,7 +146,7 @@ export default function GlobalDiscountPage() {
   };
 
   const handleBack = () => {
-    // Si se da clic en Volver, no se guardan cambios
+    // Al volver no se guarda nada
     loadSetting();
     router.push("/admin");
   };
@@ -227,7 +226,7 @@ export default function GlobalDiscountPage() {
         </CardContent>
       </Card>
 
-      {/* Dialog de confirmación */}
+      {/* Ventana para confirmar */}
       <Dialog open={confirmOpen} onClose={handleCancelUpdate}>
         <DialogTitle>Confirmar actualización</DialogTitle>
         <DialogContent>

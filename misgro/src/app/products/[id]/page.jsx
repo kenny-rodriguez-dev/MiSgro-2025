@@ -25,6 +25,7 @@ import { AuthContext } from "../../../context/AuthContext";
 // Devuelve la dirección completa de una imagen del producto
 const getImageUrl = (img) => urlImagen(img);
 
+// Página de un producto
 export default function ProductDetailPage() {
   const { id } = useParams();
   const router = useRouter();
@@ -42,15 +43,15 @@ export default function ProductDetailPage() {
   // Otros productos de la misma categoría
   const [relacionados, setRelacionados] = useState([]);
 
-  // Para imágenes adicionales
+  // Más imágenes del producto
   const [extraImages, setExtraImages] = useState([]);
   const [fileList, setFileList] = useState([]);
   const [urls, setUrls] = useState("");
 
-  // Imagen principal (la que se muestra "grande")
+  // Imagen que se ve en grande
   const [mainImageUrl, setMainImageUrl] = useState("");
 
-  // Snackbar
+  // Mensajes
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("info");
@@ -61,7 +62,7 @@ export default function ProductDetailPage() {
   };
   const closeSnack = () => setSnackOpen(false);
 
-  // Al montar:
+  // Al abrir la página
   useEffect(() => {
     if (!id) return;
     fetchGlobalDiscount();
@@ -70,23 +71,23 @@ export default function ProductDetailPage() {
     fetchRelacionados(id);
   }, [id]);
 
-  // Cargar descuento global
+  // Descuento de la tienda
   const fetchGlobalDiscount = async () => {
     try {
       const res = await API.get("/settings");
       setGlobalDiscountPercent(res.data.globalDiscountPercent || 0);
     } catch {
-      // Si falla, no saturamos la consola
+      // Si falla, no se muestra descuento
     }
   };
 
-  // Cargar producto
+  // Datos del producto
   const fetchProduct = async (prodId) => {
     setLoading(true);
     try {
       const res = await API.get(`/products/${prodId}`);
       setProduct(res.data);
-      // Al obtener, definimos la imagen principal
+      // Muestra la imagen principal
       setMainImageUrl(res.data.imageUrl || "");
     } catch {
       setProduct(null);
@@ -107,7 +108,7 @@ export default function ProductDetailPage() {
     }
   };
 
-  // Cargar imágenes adicionales
+  // Más imágenes del producto
   const fetchImages = async (prodId) => {
     try {
       const res = await API.get(`/productimages/${prodId}`);
@@ -117,9 +118,9 @@ export default function ProductDetailPage() {
     }
   };
 
-  // En el carrito...
+  // Si ya está en el carrito
   const isInCart = product && cartItems.some((item) => item.id === product.id);
-  // En wishlist...
+  // Si ya está en favoritos
   const isInWishlist = product && wishlistItems.some((item) => item.id === product.id);
   const outOfStock = product && product.stock <= 0;
 
@@ -147,7 +148,7 @@ export default function ProductDetailPage() {
     ? calcularPrecio(product, globalDiscountPercent)
     : { porcentaje: 0, final: 0 };
 
-  // Subir imágenes
+  // Sube imágenes nuevas
   const handleAddImages = async () => {
     if (!isAdmin) {
       openSnack("No tienes permisos de admin.", "error");
@@ -161,7 +162,7 @@ export default function ProductDetailPage() {
           formData.append("file", fileList[i]);
         }
       }
-      // URLs (separadas por salto de línea o comas)
+      // Direcciones separadas por comas o por líneas
       const splitted = urls.split(/\r?\n|,/).map((u) => u.trim()).filter((u) => u);
       splitted.forEach((url) => formData.append("imageUrl", url));
 
@@ -182,14 +183,14 @@ export default function ProductDetailPage() {
     }
   };
 
-  // Cancelar la subida de imágenes (limpia archivos y URLs)
+  // Limpia lo que se iba a subir
   const handleCancelImagesUpload = () => {
     setFileList([]);
     setUrls("");
     openSnack("Se canceló la subida de imágenes.", "info");
   };
 
-  // Borrar una imagen
+  // Borra una imagen
   const handleDeleteImage = async (imgId) => {
     if (!isAdmin) {
       openSnack("No tienes permisos de admin.", "error");
@@ -204,7 +205,7 @@ export default function ProductDetailPage() {
     }
   };
 
-  // Al hacer clic en una imagen extra => se muestra en el main
+  // Al elegir una imagen pequeña, se ve en grande
   const handleClickExtraImage = (imgUrl) => {
     setMainImageUrl(imgUrl);
   };
@@ -341,7 +342,7 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* ADMIN: Sección para subir imágenes adicionales */}
+      {/* Solo el administrador puede subir imágenes */}
       {isAdmin && (
         <div className="mt-12 rounded-xl border border-gray-200 bg-white p-5 text-gray-800">
           <Typography variant="subtitle1" fontWeight="bold" mb={1}>

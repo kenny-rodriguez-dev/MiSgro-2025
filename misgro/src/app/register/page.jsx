@@ -3,7 +3,7 @@ import { useState, useContext } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthContext } from "../../context/AuthContext";
-/* MUI */
+// Componentes de Material UI
 import {
   Alert,
   TextField,
@@ -19,11 +19,11 @@ import {
   keyframes,
 } from "@mui/material";
 
-// Colores personalizados de la página de login
+// Colores de la tienda
 const milagroGreen = "#008540";
 const milagroRed = "#ED1C24";
 
-// Animación de la página de login
+// Animación al abrir la página
 const slideUpFadeIn = keyframes`
   0% {
     opacity: 0;
@@ -35,6 +35,7 @@ const slideUpFadeIn = keyframes`
   }
 `;
 
+// Crear una cuenta
 export default function RegisterPage() {
   const { registerUser } = useContext(AuthContext);
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function RegisterPage() {
     confirmPassword: "",
   });
   const [errorMsg, setErrorMsg] = useState("");
-  // Diálogo de éxito
+  // Ventana de cuenta creada
   const [openSuccessDialog, setOpenSuccessDialog] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
 
@@ -54,7 +55,7 @@ export default function RegisterPage() {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  // Impedir copiar/pegar/cortar en campos de contraseña
+  // No deja copiar ni pegar en las contraseñas
   const disableCopyPaste = (e) => e.preventDefault();
 
   const handleDialogClose = () => {
@@ -103,12 +104,12 @@ export default function RegisterPage() {
   return (
     <Box
       sx={{
-        height: "100%", // <-- CAMBIO 1: Ocupa el 100% del alto del <main>
+        height: "100%",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         px: 2,
-        py: 4, // <-- CAMBIO 2: Añade padding vertical para un mejor balance visual
+        py: 4,
       }}
     >
       <Card
@@ -266,7 +267,7 @@ export default function RegisterPage() {
           </Box>
         </CardContent>
       </Card>
-      {/* Diálogo de éxito */}
+      {/* Ventana de cuenta creada */}
       <Dialog open={openSuccessDialog} onClose={handleDialogClose}>
         <DialogTitle>Registro Exitoso</DialogTitle>
         <DialogContent>

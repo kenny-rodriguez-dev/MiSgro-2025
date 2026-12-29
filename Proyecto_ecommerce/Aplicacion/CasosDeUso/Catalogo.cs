@@ -27,12 +27,14 @@ namespace Aplicacion.CasosDeUso
 
         public Task<List<Product>> ProductosAsync() => _productos.ListarAsync();
 
+        // Busca productos por texto
         public async Task<List<Product>> BuscarAsync(string? texto) =>
             string.IsNullOrWhiteSpace(texto) ? new List<Product>() : await _productos.BuscarAsync(texto);
 
         public async Task<Product> ProductoAsync(int id) =>
             await _productos.ObtenerAsync(id) ?? throw ReglaDeNegocioException.NoEncontrado("Producto no encontrado.");
 
+        // Crea un producto
         public async Task<Product> CrearAsync(DatosDeProducto datos)
         {
             RevisarImagen(datos);
@@ -46,6 +48,7 @@ namespace Aplicacion.CasosDeUso
             return producto;
         }
 
+        // Edita un producto
         public async Task EditarAsync(int id, DatosDeProducto datos)
         {
             var producto = await ProductoAsync(id);
@@ -54,6 +57,7 @@ namespace Aplicacion.CasosDeUso
             await _trabajo.GuardarAsync();
         }
 
+        // Borra un producto y su imagen
         public async Task BorrarAsync(int id)
         {
             var producto = await ProductoAsync(id);
@@ -70,10 +74,12 @@ namespace Aplicacion.CasosDeUso
             await _trabajo.GuardarAsync();
         }
 
+        // Productos con pocas unidades
         public Task<List<ProductoAgotandoseDto>> AgotandoseAsync() => _productos.ConStockHastaAsync(StockBajo);
 
         public Task<List<ProductoVendidoDto>> MasVendidosAsync() => _productos.MasVendidosAsync(CuantosMasVendidos);
 
+        // Revisa que el archivo sea una imagen
         private static void RevisarImagen(DatosDeProducto datos)
         {
             if (datos.Imagen == null) return;
@@ -104,6 +110,7 @@ namespace Aplicacion.CasosDeUso
 
         public Task<List<ProductImage>> ImagenesAsync(int productoId) => _productos.ImagenesAsync(productoId);
 
+        // Agrega más imágenes al producto
         public async Task AgregarImagenesAsync(int productoId, IReadOnlyList<ArchivoSubido> archivos, IReadOnlyList<string?> direcciones)
         {
             await ProductoAsync(productoId);

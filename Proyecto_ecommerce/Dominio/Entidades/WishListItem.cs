@@ -1,5 +1,6 @@
 ﻿namespace Dominio.Entidades
 {
+    // Producto favorito
     public class WishListItem
     {
         public int UserId { get; set; }

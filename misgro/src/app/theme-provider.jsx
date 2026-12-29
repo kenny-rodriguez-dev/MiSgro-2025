@@ -21,6 +21,7 @@ const temaMui = createTheme({
   },
 });
 
+// Modo claro y modo oscuro
 export default function ThemeProvider({ children }) {
   const [darkMode, setDarkMode] = useState(false);
 
@@ -46,7 +47,7 @@ export default function ThemeProvider({ children }) {
   );
 }
 
-// Hook personalizado para usar el contexto del tema fácilmente en otros componentes
+// Para usar el tema en otras partes
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (context === undefined) {

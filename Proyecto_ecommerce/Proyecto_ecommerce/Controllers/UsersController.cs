@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Usuarios registrados, para el personal
     [Authorize(Roles = "Admin,Supervisor")]
     public class UsersController : ControladorBase
     {

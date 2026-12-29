@@ -14,6 +14,7 @@ namespace Proyecto_ecommerce.Controllers
         protected Persona Quien => User.APersona();
     }
 
+    // Saca los datos que vienen en el token
     public static class DatosDelToken
     {
         // El número y el rol salen del token, no de lo que escriba el navegador

@@ -1,8 +1,9 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import axios from "axios"; // Keep axios for this direct call
+import axios from "axios";
 
+// Aquí regresa Facebook después de iniciar sesión
 export default function FacebookCallbackPage() {
   const searchParams = useSearchParams();
   const [message, setMessage] = useState("Procesando Facebook OAuth...");
@@ -33,6 +34,7 @@ export default function FacebookCallbackPage() {
       return;
     }
 
+    // Cambia el código de Facebook por la sesión de la tienda
     const doExchange = async () => {
       try {
         const res = await axios.get(

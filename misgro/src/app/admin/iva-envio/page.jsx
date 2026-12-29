@@ -7,6 +7,7 @@ import { Card, CardContent, Typography, TextField, Button, Snackbar, Alert, Box 
 import Breadcrumb from "../../../components/Breadcrumb";
 import { useRouter } from "next/navigation";
 
+// IVA y costo de envío
 export default function IvaEnvioPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
@@ -37,12 +38,11 @@ export default function IvaEnvioPage() {
 
   const handleSave = async () => {
     try {
-      // Cargar settings actuales para no perder el globalDiscountPercent
+      // Trae los ajustes para no perder el descuento de la tienda
       const oldSet = await API.get("/settings");
       const payload = {
         taxRate: Number(taxRate),
         shippingCost: Number(shippingCost),
-        // Mantenemos el discount global que ya existe
         globalDiscountPercent: oldSet.data.globalDiscountPercent,
       };
       await API.put("/settings", payload);
@@ -52,7 +52,7 @@ export default function IvaEnvioPage() {
     }
   };
 
-  // Limitar a máximo 2 dígitos para IVA
+  // El IVA tiene hasta 2 números
   const handleTaxRateInput = (e) => {
     let value = e.target.value;
     if (value.length > 2) {
@@ -61,7 +61,7 @@ export default function IvaEnvioPage() {
     setTaxRate(value);
   };
 
-  // Limitar a máximo 4 dígitos para Costo de Envío
+  // El envío tiene hasta 4 números
   const handleShippingCostInput = (e) => {
     let value = e.target.value;
     if (value.length > 4) {

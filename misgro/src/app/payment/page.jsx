@@ -17,6 +17,7 @@ const leer = (clave) => JSON.parse(localStorage.getItem(clave) || "null");
 
 // Carga una sola vez el botón oficial de PayPal
 let cargaDePaypal = null;
+// Agrega el botón de PayPal a la página
 function cargarPaypal(clientId) {
   cargaDePaypal ??= new Promise((listo, fallo) => {
     const script = document.createElement("script");
@@ -31,6 +32,7 @@ function cargarPaypal(clientId) {
   return cargaDePaypal;
 }
 
+// Pago del pedido
 export default function PaymentPage() {
   const router = useRouter();
   const { user, loadingAuth } = useContext(AuthContext);
@@ -106,6 +108,7 @@ export default function PaymentPage() {
     };
   }, [metodo, paypalId, cuentas, cupon]);
 
+  // Paga con la tarjeta escrita o con un método guardado
   const pagar = (e) => {
     e.preventDefault();
     if (typeof metodo === "number") {

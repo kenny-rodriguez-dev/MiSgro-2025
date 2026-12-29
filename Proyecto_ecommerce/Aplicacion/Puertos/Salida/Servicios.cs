@@ -33,6 +33,7 @@ namespace Aplicacion.Puertos.Salida
         string Crear(User usuario);
     }
 
+    // Cifra las contraseñas y las compara
     public interface IProtectorDeClaves
     {
         string Proteger(string clave);

@@ -10,7 +10,7 @@ import { mensajeDeError } from "../../utils/errores";
 
 const vacio = { name: "", shortDescription: "", description: "", price: "", stock: "", discountPercent: 0, isDiscountActive: false, imageUrl: "" };
 
-// Crea un producto nuevo o edita el que recibe en "producto"
+// Crea un producto o edita el que recibe
 export default function FormularioProducto({ producto, categorias, categoriasDelProducto, descuentoGlobal, onGuardado, onCancelar }) {
   const [form, setForm] = useState(vacio);
   const [archivo, setArchivo] = useState(null);

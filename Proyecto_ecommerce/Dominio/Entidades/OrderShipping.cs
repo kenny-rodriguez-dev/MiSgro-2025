@@ -1,5 +1,6 @@
 ﻿namespace Dominio.Entidades
 {
+    // Dirección de envío de un pedido
     public class OrderShipping
     {
         public int Id { get; set; }

@@ -5,6 +5,7 @@ using Dominio.Reglas;
 
 namespace Aplicacion.CasosDeUso
 {
+    // Categorías de los productos
     public class Categorias : ICategorias
     {
         private readonly IRepositorioCategorias _categorias;
@@ -43,6 +44,7 @@ namespace Aplicacion.CasosDeUso
         // Los productos no se borran, solo dejan de pertenecer a la categoría
         public async Task BorrarAsync(int id) => await _categorias.BorrarAsync(await ObtenerAsync(id));
 
+        // Cambia las categorías de un producto
         public async Task AsignarAsync(int productoId, IReadOnlyCollection<int> categorias)
         {
             if (await _productos.ObtenerAsync(productoId) == null) throw ReglaDeNegocioException.NoEncontrado("Producto no encontrado.");

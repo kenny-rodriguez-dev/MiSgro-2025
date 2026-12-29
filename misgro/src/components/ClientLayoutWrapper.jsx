@@ -2,18 +2,15 @@
 import { useState, useEffect, useContext } from 'react';
 import NavBar from './NavBar';
 import Footer from './Footer';
-import { AuthContext } from '../context/AuthContext'; // Importar el contexto de Auth
+import { AuthContext } from '../context/AuthContext';
 
-// --- NUEVO: Importar componentes de MUI para el modal ---
+// Ventana de sesión vencida
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography, Backdrop } from '@mui/material';
 
-/**
- * Este componente wrapper soluciona los errores de hidratación y ahora también
- * renderiza el modal global de sesión expirada.
- */
+// Pone el menú, la página y el pie. También muestra el aviso cuando la sesión vence
 export default function ClientLayoutWrapper({ children }) {
   const [isMounted, setIsMounted] = useState(false);
-  // --- NUEVO: Obtener estado y manejador del modal desde el contexto ---
+  // Dice si hay que mostrar el aviso de sesión vencida
   const { sessionExpiredModalOpen, handleModalCloseAndRedirect } = useContext(AuthContext);
 
   useEffect(() => {
@@ -32,7 +29,7 @@ export default function ClientLayoutWrapper({ children }) {
       </main>
       <Footer />
 
-      {/* --- NUEVO: Modal de Sesión Expirada --- */}
+      {/* Aviso de sesión vencida */}
       <Dialog
         open={sessionExpiredModalOpen}
         aria-labelledby="session-expired-dialog-title"

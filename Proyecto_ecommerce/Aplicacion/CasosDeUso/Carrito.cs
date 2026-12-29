@@ -20,6 +20,7 @@ namespace Aplicacion.CasosDeUso
             _trabajo = trabajo;
         }
 
+        // Productos del carrito
         public async Task<List<ItemDeCarritoDto>> VerAsync(int userId) =>
             (await _carrito.ConProductosAsync(userId)).Select(i => new ItemDeCarritoDto(
                 i.Producto.Id, i.Producto.Name, i.Producto.Description, i.Producto.Price, i.Producto.ImageUrl, i.Producto.Stock,
@@ -38,6 +39,7 @@ namespace Aplicacion.CasosDeUso
             await _trabajo.GuardarAsync();
         }
 
+        // Cambia la cantidad de un producto
         public async Task CambiarCantidadAsync(int userId, int productoId, int cantidad)
         {
             RevisarCantidad(cantidad);
@@ -47,6 +49,7 @@ namespace Aplicacion.CasosDeUso
             await _trabajo.GuardarAsync();
         }
 
+        // Quita un producto
         public async Task QuitarAsync(int userId, int productoId)
         {
             _carrito.Quitar(await ObtenerAsync(userId, productoId));
@@ -61,6 +64,7 @@ namespace Aplicacion.CasosDeUso
             if (cantidad < 1) throw new ReglaDeNegocioException("La cantidad debe ser al menos 1.");
         }
 
+        // Revisa que haya suficientes unidades
         private static void RevisarStock(int cantidad, Product? producto)
         {
             var stock = producto?.Stock ?? 0;
@@ -71,6 +75,7 @@ namespace Aplicacion.CasosDeUso
 
         public Task<List<Product>> FavoritosAsync(int userId) => _carrito.FavoritosAsync(userId);
 
+        // Agrega un favorito, si no estaba ya
         public async Task AgregarFavoritoAsync(int userId, int productoId)
         {
             if (await _carrito.FavoritoAsync(userId, productoId) != null) throw new ReglaDeNegocioException("Ya existe en wishlist.");

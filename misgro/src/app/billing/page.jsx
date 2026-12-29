@@ -5,7 +5,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import API from "../../services/api";
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -21,9 +21,9 @@ import {
 } from "@mui/material";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 
-/* Breadcrumb */
 import Breadcrumb from "../../components/Breadcrumb";
 
+// Datos de facturación guardados
 export default function BillingPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
@@ -37,7 +37,7 @@ export default function BillingPage() {
     addressLine2: "",
   });
 
-  // Snackbar
+  // Mensajes
   const [openSnack, setOpenSnack] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("success");
@@ -49,7 +49,7 @@ export default function BillingPage() {
   };
   const closeSnack = () => setOpenSnack(false);
 
-  // Diálogo
+  // Ventana para confirmar antes de borrar
   const [openDialog, setOpenDialog] = useState(false);
   const [deleteBillingId, setDeleteBillingId] = useState(null);
 
@@ -87,15 +87,17 @@ export default function BillingPage() {
     }
   }, [loadingAuth, user, router]);
 
+  // Trae los datos guardados
   const loadBillingList = async (userId) => {
     try {
       const res = await API.get(`/myaccount/billingdetails?userId=${userId}`);
       setBillingList(res.data);
     } catch {
-      // omitir
+      // Si falla, la lista queda vacía
     }
   };
 
+  // Guarda datos nuevos
   const handleCreateBilling = async () => {
     if (
       !newBilling.country.trim() ||
@@ -174,7 +176,7 @@ export default function BillingPage() {
       </Typography>
 
       <div className="flex flex-col md:flex-row gap-6">
-        {/* Lista a la izquierda */}
+        {/* Lista */}
         <div className="flex-1">
           <Card className="shadow-md mb-4">
             <CardContent>
@@ -217,7 +219,7 @@ export default function BillingPage() {
           </Card>
         </div>
 
-        {/* Formulario a la derecha */}
+        {/* Formulario */}
         <div className="w-full md:w-2/5">
           <Card className="shadow-md">
             <CardContent>
@@ -274,7 +276,7 @@ export default function BillingPage() {
         </div>
       </div>
 
-      {/* Diálogo confirm delete */}
+      {/* Ventana para confirmar */}
       <Dialog open={openDialog} onClose={handleCloseDialog}>
         <DialogTitle>Eliminar Facturación</DialogTitle>
         <DialogContent>
@@ -290,7 +292,7 @@ export default function BillingPage() {
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar */}
+      {/* Mensajes */}
       <Snackbar
         open={openSnack}
         autoHideDuration={3000}

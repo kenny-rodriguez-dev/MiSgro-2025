@@ -23,6 +23,7 @@ const COLUMNAS = [
   },
 ];
 
+// Pie de página
 export default function Footer() {
   const claseEnlace = "text-suave transition-colors hover:text-rojo";
 

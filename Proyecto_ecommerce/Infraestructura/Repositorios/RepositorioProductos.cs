@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infraestructura.Repositorios
 {
+    // Consultas de los productos
     public class RepositorioProductos : IRepositorioProductos
     {
         private readonly AppDbContext _db;
@@ -68,6 +69,7 @@ namespace Infraestructura.Repositorios
         public void Quitar(ProductImage imagen) => _db.ProductImages.Remove(imagen);
     }
 
+    // Consultas de las categorías
     public class RepositorioCategorias : IRepositorioCategorias
     {
         private readonly AppDbContext _db;

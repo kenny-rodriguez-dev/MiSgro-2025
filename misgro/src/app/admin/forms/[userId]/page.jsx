@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AuthContext } from "../../../../context/AuthContext";
 import API from "../../../../services/api";
 
+// Datos que guardó un cliente en su cuenta
 export default function UserFormsDetailPage() {
   const { user } = useContext(AuthContext);
   const isAdminOrSupervisor = user && (user.role === "Admin" || user.role === "Supervisor");
@@ -21,7 +22,6 @@ export default function UserFormsDetailPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      // Asumiendo endpoints tipo: /myaccount/addresses?userId=XX
       const addrRes = await API.get(`/myaccount/addresses?userId=${userId}`);
       const billRes = await API.get(`/myaccount/billingdetails?userId=${userId}`);
       const clientRes = await API.get(`/myaccount/clientdata?userId=${userId}`);

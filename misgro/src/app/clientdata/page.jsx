@@ -5,7 +5,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import API from "../../services/api";
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -21,9 +21,9 @@ import {
 } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
 
-/* Breadcrumb */
 import Breadcrumb from "../../components/Breadcrumb";
 
+// Datos de cliente guardados
 export default function ClientDataPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
@@ -39,7 +39,7 @@ export default function ClientDataPage() {
     orderNotes: "",
   });
 
-  // Snackbars
+  // Mensajes
   const [openSnack, setOpenSnack] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("success");
@@ -51,7 +51,7 @@ export default function ClientDataPage() {
   };
   const closeSnack = () => setOpenSnack(false);
 
-  // Dialog confirm delete
+  // Ventana para confirmar antes de borrar
   const [openDialog, setOpenDialog] = useState(false);
   const [deleteDataId, setDeleteDataId] = useState(null);
 
@@ -89,15 +89,17 @@ export default function ClientDataPage() {
     }
   }, [loadingAuth, user, router]);
 
+  // Trae los datos guardados
   const loadClientData = async (userId) => {
     try {
       const res = await API.get(`/myaccount/clientdata?userId=${userId}`);
       setClientDataList(res.data);
     } catch {
-      // Omit
+      // Si falla, la lista queda vacía
     }
   };
 
+  // Guarda datos nuevos
   const handleCreateClientData = async () => {
     if (
       !newClientData.firstName.trim() ||
@@ -178,9 +180,8 @@ export default function ClientDataPage() {
         Aviso: Solo se pueden guardar como máximo 5 datos de cliente.
       </Typography>
 
-      {/* Layout dos columnas */}
       <div className="flex flex-col md:flex-row gap-6">
-        {/* Lista a la izquierda */}
+        {/* Lista */}
         <div className="flex-1">
           <Card className="shadow-md mb-4">
             <CardContent>
@@ -226,7 +227,7 @@ export default function ClientDataPage() {
           </Card>
         </div>
 
-        {/* Formulario a la derecha */}
+        {/* Formulario */}
         <div className="w-full md:w-2/5">
           <Card className="shadow-md">
             <CardContent>
@@ -300,7 +301,7 @@ export default function ClientDataPage() {
         </div>
       </div>
 
-      {/* Dialog confirm delete */}
+      {/* Ventana para confirmar */}
       <Dialog open={openDialog} onClose={handleCloseDialog}>
         <DialogTitle>Eliminar Datos de Cliente</DialogTitle>
         <DialogContent>
@@ -316,7 +317,7 @@ export default function ClientDataPage() {
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar */}
+      {/* Mensajes */}
       <Snackbar
         open={openSnack}
         autoHideDuration={3000}

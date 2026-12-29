@@ -5,7 +5,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import API from "../../../services/api";
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -21,16 +21,16 @@ import {
 } from "@mui/material";
 import PaymentIcon from "@mui/icons-material/Payment";
 
-/* Breadcrumb */
 import Breadcrumb from "../../../components/Breadcrumb";
 
+// Métodos de pago guardados
 export default function PaymentMethodsPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
 
   const [paymentMethods, setPaymentMethods] = useState([]);
 
-  // Campos de nuevo método
+  // Datos del método nuevo
   const [type, setType] = useState("Tarjeta");
   const [cardNumber, setCardNumber] = useState("");
   const [cardHolder, setCardHolder] = useState("");
@@ -39,7 +39,7 @@ export default function PaymentMethodsPage() {
   const [cvv, setCvv] = useState("");
   const [paypalEmail, setPaypalEmail] = useState("");
 
-  // Snackbars
+  // Mensajes
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [snackbarType, setSnackbarType] = useState("success");
@@ -53,7 +53,7 @@ export default function PaymentMethodsPage() {
     setSnackbarOpen(false);
   };
 
-  // Dialogo confirm delete
+  // Ventana para confirmar antes de borrar
   const [openDialog, setOpenDialog] = useState(false);
   const [deleteMethodId, setDeleteMethodId] = useState(null);
 
@@ -91,22 +91,24 @@ export default function PaymentMethodsPage() {
     }
   }, [loadingAuth, user, router]);
 
+  // Trae los métodos guardados
   const loadPaymentMethods = async (userId) => {
     try {
       const res = await API.get(`/myaccount/paymentmethods?userId=${userId}`);
       setPaymentMethods(res.data);
     } catch (error) {
-      // omit
+      // Si falla, la lista queda vacía
     }
   };
 
+  // Revisa los datos antes de guardar
   const handleAddMethod = async () => {
     if (type === "Tarjeta") {
       if (!cardNumber.trim() || !cardHolder.trim() || !month.trim() || !year.trim() || !cvv.trim()) {
         openSnack("Completa todos los campos de la tarjeta", "error");
         return;
       }
-      // Realmente se guardaría enmascarado, etc.:
+      // No se guarda el número completo de la tarjeta
       const maskedData = `**** **** **** ${cardNumber.slice(-4)} (Exp:${month}/${year})`;
       await saveMethod("Tarjeta", maskedData);
     } else {
@@ -118,6 +120,7 @@ export default function PaymentMethodsPage() {
     }
   };
 
+  // Guarda el método
   const saveMethod = async (methodType, maskedData) => {
     try {
       const res = await API.post(
@@ -129,7 +132,7 @@ export default function PaymentMethodsPage() {
         return;
       }
       openSnack("Método de pago guardado con éxito.", "success");
-      // Limpiar
+      // Limpia el formulario
       setCardNumber("");
       setCardHolder("");
       setMonth("");
@@ -184,9 +187,8 @@ export default function PaymentMethodsPage() {
         Aviso: Solo se pueden guardar como máximo 5 métodos de pago.
       </Typography>
 
-      {/* Layout a dos columnas */}
       <div className="flex flex-col md:flex-row gap-6">
-        {/* Lista de métodos guardados */}
+        {/* Lista */}
         <div className="flex-1">
           <Card className="shadow-md mb-4">
             <CardContent>
@@ -225,7 +227,7 @@ export default function PaymentMethodsPage() {
           </Card>
         </div>
 
-        {/* Formulario nuevo método */}
+        {/* Formulario */}
         <div className="w-full md:w-2/5">
           <Card className="shadow-md">
             <CardContent>
@@ -318,7 +320,7 @@ export default function PaymentMethodsPage() {
         </div>
       </div>
 
-      {/* Diálogo de confirmación para eliminar */}
+      {/* Ventana para confirmar */}
       <Dialog open={openDialog} onClose={handleCloseDialog}>
         <DialogTitle>Eliminar Método de Pago</DialogTitle>
         <DialogContent>
@@ -334,7 +336,7 @@ export default function PaymentMethodsPage() {
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar */}
+      {/* Mensajes */}
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={3000}

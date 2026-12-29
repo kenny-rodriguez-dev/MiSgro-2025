@@ -9,7 +9,7 @@ import { CartContext } from "../context/CartContext";
 import { WishlistContext } from "../context/WishlistContext";
 import { useTheme } from "../app/theme-provider";
 
-// --- Íconos de Material UI ---
+// Íconos
 import AppsIcon from "@mui/icons-material/Apps";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import SearchIcon from "@mui/icons-material/Search";
@@ -22,11 +22,9 @@ import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
 import MenuIcon from '@mui/icons-material/Menu';
 import Badge from "@mui/material/Badge";
-import CloseIcon from '@mui/icons-material/Close'; // <-- Icono añadido
+import CloseIcon from '@mui/icons-material/Close';
 
-/**
- * Hook para cerrar un panel si se hace click fuera.
- */
+// Cierra un panel al hacer clic fuera de él
 function useClickOutside(ref, handler) {
   useEffect(() => {
     const listener = (event) => {
@@ -40,7 +38,7 @@ function useClickOutside(ref, handler) {
   }, [ref, handler]);
 }
 
-// --- Componente para el Ícono de Hamburguesa Animado ---
+// Ícono del menú en el celular
 const AnimatedHamburgerIcon = ({ isOpen, onClick }) => {
   const genericHamburgerLine = `h-[2px] w-6 my-[3px] rounded-full bg-current transition ease transform duration-300`;
 
@@ -58,35 +56,33 @@ const AnimatedHamburgerIcon = ({ isOpen, onClick }) => {
 };
 
 
+// Menú de arriba
 export default function NavBar() {
   const router = useRouter();
   const pathname = usePathname();
   const { darkMode, toggleTheme } = useTheme();
 
-  // Contextos
   const { user, logout } = useContext(AuthContext);
   const { cartItems, clearCart } = useContext(CartContext);
   const { wishlistItems, clearWishlist } = useContext(WishlistContext);
 
-  // --- Estado para los menús ---
+  // Qué menús están abiertos
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef(null);
   useClickOutside(mobileMenuRef, () => setMobileMenuOpen(false));
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  // El hook useClickOutside ya no se usa para el menú de usuario de escritorio,
-  // se maneja con un backdrop y un botón de cierre explícito.
 
   // Búsqueda
   const [searchTerm, setSearchTerm] = useState("");
 
-  // --- Lógica de Handlers ---
+  // Va a los productos que coinciden con la búsqueda
   const handleSearch = (e) => {
     e.preventDefault();
     if (!searchTerm.trim()) return;
     router.push(`/products?term=${encodeURIComponent(searchTerm)}`);
     setSearchTerm("");
-    if (mobileMenuOpen) setMobileMenuOpen(false); // Cierra menú móvil al buscar
+    if (mobileMenuOpen) setMobileMenuOpen(false); // Cierra el menú del celular
   };
 
   const handleLogout = () => {
@@ -103,7 +99,7 @@ export default function NavBar() {
     setUserMenuOpen(false);
   }
 
-  // Cierra el panel de usuario con la tecla Escape
+  // La tecla Escape cierra el panel
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
@@ -118,12 +114,12 @@ export default function NavBar() {
     };
   }, [userMenuOpen]);
 
-  // Roles de usuario
+  // Rol del usuario
   const isAdmin = user && user.role === "Admin";
   const isSupervisor = user && user.role === "Supervisor";
   const isNormalUser = user && !isAdmin && !isSupervisor;
 
-  // --- Clases de Estilo ---
+  // Estilos que se repiten
   const headerBg = "bg-superficie";
   const textColor = "text-texto";
   const borderColor = "border-borde";
@@ -136,7 +132,7 @@ export default function NavBar() {
 
   const mobileLinkClass = `w-full text-left p-2 rounded flex items-center gap-2 transition-colors duration-300 active:text-[#ED1C24] ${hoverRed}`;
 
-  // --- Renderizado de Enlaces del Menú de Cuenta ---
+  // Enlaces de la cuenta, según el rol
   const renderRoleLinks = (isMobile = false) => {
     const linkStyle = isMobile ? mobileLinkClass : `w-full text-left px-4 py-2 text-sm rounded text-texto ${hoverRed} transition-colors duration-300 flex items-center`;
 
@@ -182,7 +178,7 @@ export default function NavBar() {
         className={`fixed top-0 left-0 w-full z-30 ${headerBg} ${textColor} border-b border-borde transition-colors duration-300`}
       >
         <div className="max-w-7xl mx-auto px-4 flex items-center justify-between py-2">
-          {/* IZQUIERDA: Logo + Enlaces directos (Desktop) */}
+          {/* Logo y enlaces */}
           <div className="flex items-center gap-4 flex-shrink-0">
             <Link href="/" onClick={closeAllMenus} className="flex-shrink-0">
               <Image
@@ -208,7 +204,7 @@ export default function NavBar() {
             </div>
           </div>
 
-          {/* CENTRO: Barra de búsqueda (Desktop) */}
+          {/* Búsqueda */}
           <form onSubmit={handleSearch} className="hidden md:flex items-center gap-2 mx-4 flex-grow max-w-sm lg:max-w-md">
             <div className="relative w-full">
               <input
@@ -224,9 +220,9 @@ export default function NavBar() {
             </div>
           </form>
 
-          {/* DERECHA: Íconos y menús */}
+          {/* Íconos y menús */}
           <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
-            {/* Botón de Tema (MODIFICADO) */}
+            {/* Botón de modo claro u oscuro */}
             <button
               onClick={toggleTheme}
               className={`p-2 rounded-full transition-colors duration-300 cursor-pointer ${hoverRed}`}
@@ -235,7 +231,7 @@ export default function NavBar() {
               {darkMode ? <Brightness7Icon /> : <Brightness4Icon />}
             </button>
 
-            {/* --- VISTA DESKTOP (md y superior) --- */}
+            {/* En la computadora */}
             <div className="hidden md:flex items-center gap-2">
               {user ? (
                 <>
@@ -248,7 +244,7 @@ export default function NavBar() {
                     <span className="hidden lg:inline ml-1">Carrito</span>
                   </Link>
 
-                  {/* MENÚ DE USUARIO (MODIFICADO) - Ahora solo es el botón que abre el panel lateral */}
+                  {/* Abre el panel de la cuenta */}
                   <button
                     onClick={() => setUserMenuOpen(!userMenuOpen)}
                     className={`px-3 py-1 rounded flex items-center gap-2 transition-colors duration-300 cursor-pointer ${hoverRed} ${userMenuOpen ? activeRed : textColor}`}
@@ -276,7 +272,7 @@ export default function NavBar() {
               )}
             </div>
 
-            {/* --- BOTÓN HAMBURGUESA (Móvil) con animación --- */}
+            {/* En el celular */}
             <AnimatedHamburgerIcon
               isOpen={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -284,10 +280,10 @@ export default function NavBar() {
           </div>
         </div>
 
-        {/* --- PANEL DE MENÚ MÓVIL (se desliza hacia abajo) --- */}
+        {/* Menú del celular */}
         <div className={`md:hidden ${headerBg} overflow-y-auto transition-all duration-500 ease-in-out ${mobileMenuOpen ? `max-h-[calc(100vh-60px)] p-4 border-t ${borderColor}` : "max-h-0"}`}>
           <div className="flex flex-col gap-4">
-            {/* Barra de Búsqueda Móvil */}
+            {/* Búsqueda */}
             <form onSubmit={handleSearch} className="flex items-center gap-2 w-full">
               <div className="relative w-full">
                 <input type="text" placeholder="Buscar productos..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
@@ -332,8 +328,8 @@ export default function NavBar() {
         </div>
       </nav>
 
-      {/* --- INICIO: PANEL LATERAL DE USUARIO (Estilo Amazon) --- */}
-        {/* Backdrop */}
+      {/* Panel de la cuenta */}
+        {/* Fondo oscuro */}
         <div
           className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ${
           userMenuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -341,16 +337,15 @@ export default function NavBar() {
           onClick={() => setUserMenuOpen(false)}
           aria-hidden="true"
         />
-        {/* Panel */}
         <div
-          onClick={(e) => e.stopPropagation()} // Evita que clicks dentro del panel lo cierren
+          onClick={(e) => e.stopPropagation()} // Un clic dentro del panel no lo cierra
           className={`fixed top-0 right-0 h-full w-80 shadow-xl p-4 transition-transform duration-300 ease-in-out z-50 transform flex flex-col ${headerBg} ${
           userMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
           {user && (
             <>
-              {/* Encabezado del Panel */}
+              {/* Título */}
               <div className="flex justify-between items-center pb-2 flex-shrink-0">
                 <h2 className={`text-lg font-bold ${textColor}`}>Hola, {user.firstName}</h2>
                 <button onClick={() => setUserMenuOpen(false)} className={`p-1 rounded-full ${hoverRed} cursor-pointer`}>
@@ -359,7 +354,7 @@ export default function NavBar() {
               </div>
               <div className={`my-2 border-t ${borderColor} flex-shrink-0`}></div>
 
-              {/* Cuerpo del Panel (con scroll) */}
+              {/* Enlaces */}
               <div className="flex flex-col gap-1 overflow-y-auto">
                 {renderRoleLinks(false)}
                 <div className={`my-1 border-t ${borderColor}`}></div>
@@ -374,9 +369,8 @@ export default function NavBar() {
             </>
           )}
         </div>
-      {/* --- FIN: PANEL LATERAL DE USUARIO --- */}
 
-      {/* Div espaciador para evitar que el contenido de la página quede oculto debajo del navbar fijo */}
+      {/* Espacio para que el menú no tape la página */}
       <div className="pt-[60px]"></div>
     </header>
   );

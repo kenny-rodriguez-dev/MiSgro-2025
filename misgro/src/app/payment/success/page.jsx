@@ -7,6 +7,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import Breadcrumb from "../../../components/Breadcrumb";
 import DetallePedido from "../../../components/DetallePedido";
 
+// Mensaje de compra terminada
 function CompraLista() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();

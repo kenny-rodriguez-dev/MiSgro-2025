@@ -1,6 +1,7 @@
 ﻿namespace Dominio.Entidades
 {
 
+    // Facturación de un pedido
     public class OrderBilling
     {
         public int Id { get; set; }

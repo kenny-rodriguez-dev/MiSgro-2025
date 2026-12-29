@@ -9,6 +9,7 @@ import Breadcrumb from "../../components/Breadcrumb";
 import ProductList from "../../components/ProductList";
 import API from "../../services/api";
 
+// Productos favoritos
 export default function WishlistPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const { wishlistItems } = useContext(WishlistContext);

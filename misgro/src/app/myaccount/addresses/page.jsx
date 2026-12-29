@@ -5,7 +5,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import API from "../../../services/api";
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -21,9 +21,9 @@ import {
 } from "@mui/material";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 
-/* Breadcrumb */
 import Breadcrumb from "../../../components/Breadcrumb";
 
+// Direcciones guardadas
 export default function AddressesPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
@@ -37,7 +37,7 @@ export default function AddressesPage() {
     addressLine: "",
   });
 
-  // Snackbar
+  // Mensajes
   const [openSnack, setOpenSnack] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("success");
@@ -49,7 +49,7 @@ export default function AddressesPage() {
   };
   const closeSnack = () => setOpenSnack(false);
 
-  // Dialog
+  // Ventana para confirmar antes de borrar
   const [openDialog, setOpenDialog] = useState(false);
   const [deleteAddrId, setDeleteAddrId] = useState(null);
 
@@ -87,15 +87,17 @@ export default function AddressesPage() {
     }
   }, [loadingAuth, user, router]);
 
+  // Trae las direcciones
   const loadAddresses = async (userId) => {
     try {
       const res = await API.get(`/myaccount/addresses?userId=${userId}`);
       setAddresses(res.data);
     } catch {
-      // omit
+      // Si falla, la lista queda vacía
     }
   };
 
+  // Guarda una dirección nueva
   const handleCreateAddress = async () => {
     if (
       !newAddress.country.trim() ||
@@ -172,7 +174,7 @@ export default function AddressesPage() {
       </Typography>
 
       <div className="flex flex-col md:flex-row gap-6">
-        {/* Lista a la izquierda */}
+        {/* Lista */}
         <div className="flex-1">
           <Card className="mb-4 shadow-md">
             <CardContent>
@@ -211,7 +213,7 @@ export default function AddressesPage() {
           </Card>
         </div>
 
-        {/* Formulario a la derecha */}
+        {/* Formulario */}
         <div className="w-full md:w-2/5">
           <Card className="shadow-md">
             <CardContent>
@@ -268,7 +270,7 @@ export default function AddressesPage() {
         </div>
       </div>
 
-      {/* Dialog confirm delete */}
+      {/* Ventana para confirmar */}
       <Dialog open={openDialog} onClose={handleCloseDialog}>
         <DialogTitle>Eliminar Dirección</DialogTitle>
         <DialogContent>
@@ -284,7 +286,7 @@ export default function AddressesPage() {
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar */}
+      {/* Mensajes */}
       <Snackbar
         open={openSnack}
         autoHideDuration={3000}

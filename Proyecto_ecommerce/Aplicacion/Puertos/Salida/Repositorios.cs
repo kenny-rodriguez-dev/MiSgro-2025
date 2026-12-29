@@ -14,6 +14,7 @@ namespace Aplicacion.Puertos.Salida
         Task<T> EnTransaccionAsync<T>(Func<Task<T>> trabajo);
     }
 
+    // Usuarios y códigos para cambiar la contraseña
     public interface IRepositorioUsuarios
     {
         Task<User?> ObtenerAsync(int id);
@@ -42,6 +43,7 @@ namespace Aplicacion.Puertos.Salida
         void Quitar<T>(T dato) where T : class, IDatoDeCliente;
     }
 
+    // Productos y sus imágenes
     public interface IRepositorioProductos
     {
         Task<List<Product>> ListarAsync();
@@ -63,6 +65,7 @@ namespace Aplicacion.Puertos.Salida
         void Quitar(ProductImage imagen);
     }
 
+    // Categorías y qué productos tiene cada una
     public interface IRepositorioCategorias
     {
         Task<List<Category>> ListarAsync();
@@ -75,6 +78,7 @@ namespace Aplicacion.Puertos.Salida
         Task ReemplazarDeProductoAsync(int productoId, IEnumerable<int> categorias);
     }
 
+    // Carrito y favoritos
     public interface IRepositorioCarrito
     {
         Task<List<(Product Producto, int Cantidad)>> ConProductosAsync(int userId);
@@ -89,6 +93,7 @@ namespace Aplicacion.Puertos.Salida
         void Quitar(WishListItem favorito);
     }
 
+    // Pedidos
     public interface IRepositorioPedidos
     {
         Task<List<Order>> ListarAsync(int? userId = null); // Sin userId trae los de todos
@@ -108,6 +113,7 @@ namespace Aplicacion.Puertos.Salida
         Task<bool> ComproAsync(int userId, int productoId); // Los cancelados no cuentan
     }
 
+    // Opiniones
     public interface IRepositorioOpiniones
     {
         Task<List<ResumenDeOpinionesDto>> ResumenAsync();
@@ -119,6 +125,7 @@ namespace Aplicacion.Puertos.Salida
         void Quitar(Review opinion);
     }
 
+    // Cupones
     public interface IRepositorioCupones
     {
         Task<List<Coupon>> ListarAsync();

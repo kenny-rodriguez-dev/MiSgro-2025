@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // IVA, envío y descuento de la tienda
     public class SettingsController : ControladorBase
     {
         private readonly IAjustes _ajustes;

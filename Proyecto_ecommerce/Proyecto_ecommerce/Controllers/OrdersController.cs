@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Pedidos: comprar, ver, enviar y cancelar
     [Authorize]
     public class OrdersController : ControladorBase
     {

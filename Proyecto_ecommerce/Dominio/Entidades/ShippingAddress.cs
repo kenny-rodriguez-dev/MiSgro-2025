@@ -1,5 +1,6 @@
 namespace Dominio.Entidades
 {
+    // Dirección guardada
     public class ShippingAddress : IDatoDeCliente
     {
         public int Id { get; set; }

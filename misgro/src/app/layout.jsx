@@ -4,15 +4,16 @@ import { CartProvider } from "../context/CartContext";
 import { WishlistProvider } from "../context/WishlistContext";
 import { AvisoProvider } from "../context/AvisoContext";
 import ThemeProvider from "./theme-provider";
-// 1. Importar el nuevo componente wrapper de cliente.
+// Menú, pie de página y contenido
 import ClientLayoutWrapper from "../components/ClientLayoutWrapper";
 
-// La metadata se mantiene aquí, ya que este es un Componente de Servidor.
+// Título y descripción de la página
 export const metadata = {
   title: "MiSgro",
   description: "Tienda en línea de demostración con catálogo, carrito, pedidos y panel de administración. Hecha con Next.js y ASP.NET Core.",
 };
 
+// Estructura que usan todas las páginas
 export default function RootLayout({ children }) {
   return (
     <html lang="es">
@@ -28,9 +29,7 @@ export default function RootLayout({ children }) {
           <AuthProvider>
             <CartProvider>
               <WishlistProvider>
-                {/* 2. Usar el wrapper para envolver el contenido. */}
-                {/* Los hijos (children) se pasarán al wrapper, que los renderizará */}
-                {/* junto con la NavBar y el Footer en el cliente. */}
+                {/* Aquí van el menú, la página y el pie */}
                 <AvisoProvider>
                   <ClientLayoutWrapper>
                     {children}

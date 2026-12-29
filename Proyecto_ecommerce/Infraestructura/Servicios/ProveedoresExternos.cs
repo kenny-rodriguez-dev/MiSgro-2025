@@ -69,6 +69,7 @@ namespace Infraestructura.Servicios
             return new PerfilExterno(correo, nombres[0], nombres.Length > 1 ? nombres[1] : "");
         }
 
+        // Revisa si Google o Facebook están configurados
         private bool TieneClaves(string proveedor, out string id, out string clave, out string regreso)
         {
             id = _configuracion[$"Authentication:{proveedor}:ClientId"] ?? "";

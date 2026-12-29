@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Imágenes extra de los productos
     public class ProductImagesController : ControladorBase
     {
         private readonly ICatalogo _catalogo;

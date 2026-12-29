@@ -5,7 +5,7 @@ import Link from "next/link";
 import API from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -20,6 +20,7 @@ import {
 } from "@mui/material";
 import FacebookIcon from "@mui/icons-material/Facebook";
 
+// Ícono de Google
 const GoogleColorIcon = (props) => (
   <svg
     viewBox="0 0 24 24"
@@ -62,6 +63,7 @@ const FACEBOOK_ACTIVO = process.env.NEXT_PUBLIC_FACEBOOK_LOGIN === "true";
 const milagroGreen = "#008540";
 const milagroRed = "#ED1C24";
 
+// Animación al abrir la página
 const slideUpFadeIn = keyframes`
   0% {
     opacity: 0;
@@ -73,6 +75,7 @@ const slideUpFadeIn = keyframes`
   }
 `;
 
+// Iniciar sesión
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -84,7 +87,7 @@ export default function LoginPage() {
   const FRONTEND_URL =
     process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000";
 
-  // Este useEffect maneja el mensaje si llegas a esta página desde una sesión expirada.
+  // Mensaje para quien llega aquí porque su sesión venció
   useEffect(() => {
     if (searchParams.get("session_expired") === "true") {
       setErrorMsg("Tu sesión ha expirado. Por favor, inicia sesión de nuevo.");
@@ -116,7 +119,7 @@ export default function LoginPage() {
         setUser(res.data.userData);
         router.push("/");
       } else {
-        // Este caso es para respuestas 200 OK pero con { success: false }
+        // La API respondió, pero no se pudo entrar
         setErrorMsg(
           res.data.message || "Credenciales inválidas o error en backend."
         );
@@ -142,6 +145,7 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
+    // Recibe la sesión desde la ventana de Google o Facebook
     const handleSocialLoginMessage = (event) => {
       if (event.origin !== FRONTEND_URL) {
         const isLocalDev = FRONTEND_URL.startsWith("http://localhost") && event.origin.startsWith("http://localhost");
@@ -169,6 +173,7 @@ export default function LoginPage() {
     };
   }, [router, setUser, FRONTEND_URL]);
 
+  // Abre la ventana de Google o Facebook
   const openSocialLoginPopup = (url) => {
     const width = 600;
     const height = 700;

@@ -1,16 +1,17 @@
 "use client";
 import React, { createContext, useState, useEffect } from "react";
-import { useRouter } from "next/navigation"; // Importar useRouter
+import { useRouter } from "next/navigation";
 import API from "../services/api";
 
 export const AuthContext = createContext();
 
+// Guarda la sesión y la comparte con toda la tienda
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
-  const router = useRouter(); // Instanciar el router
+  const router = useRouter();
 
-  // --- NUEVO: Estado para el modal de sesión expirada ---
+  // Si hay que avisar que la sesión venció
   const [sessionExpiredModalOpen, setSessionExpiredModalOpen] = useState(false);
 
   useEffect(() => {
@@ -25,15 +26,13 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem("userData");
       }
     }
-    // Si no hay userData pero sí token, se podría validar el token aquí.
-    // Esta parte se mantiene como estaba.
 
     setLoadingAuth(false);
 
-    // --- NUEVO: Listener para el evento de sesión expirada ---
+    // Cuando la sesión vence, cierra la sesión y muestra el aviso
     const handleSessionExpired = () => {
       console.log("AuthContext: Evento 'sessionExpired' recibido. Abriendo modal.");
-      logout(); // Llama a la función de logout para limpiar el estado y localStorage
+      logout();
       setSessionExpiredModalOpen(true);
     };
 
@@ -44,6 +43,7 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
+  // Inicia sesión
   const login = async (email, password) => {
     try {
       const response = await API.post("/auth/login", { email, password });
@@ -57,18 +57,20 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Crea la cuenta
   const registerUser = async (payload) => {
     const res = await API.post("/auth/register", payload);
     return res.data; // Indica si falta confirmar el correo
   };
 
+  // Cierra la sesión
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("userData");
     setUser(null);
   };
 
-  // --- NUEVO: Función para que el modal redirija al login ---
+  // Cierra el aviso y lleva a iniciar sesión
   const handleModalCloseAndRedirect = () => {
     setSessionExpiredModalOpen(false);
     router.push("/login");
@@ -83,7 +85,6 @@ export const AuthProvider = ({ children }) => {
         logout,
         registerUser,
         loadingAuth,
-        // --- NUEVO: Exponer el estado y la función del modal ---
         sessionExpiredModalOpen,
         handleModalCloseAndRedirect,
       }}

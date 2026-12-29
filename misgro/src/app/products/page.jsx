@@ -8,10 +8,11 @@ import { calcularPrecio } from "../../utils/precio";
 
 const POR_PAGINA = 12;
 
+// Catálogo con búsqueda, categorías, orden y páginas
 export default function ProductsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // La búsqueda y la categoría viven en la dirección, así el enlace se puede compartir
+  // La búsqueda y la categoría van en la dirección, así el enlace se puede compartir
   const termino = searchParams.get("term") || "";
   const categoria = searchParams.get("categoria") || "";
 

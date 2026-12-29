@@ -21,7 +21,7 @@ packages/
 # Archivos de cache
 .tmp/
 .temp/
-# Archivos específicos de tu proyecto
+# Archivos de este proyecto
 *.dll
 *.exe
 # Claves privadas: nunca subir a GitHub

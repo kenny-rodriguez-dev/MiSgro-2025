@@ -1,5 +1,6 @@
 namespace Dominio.Entidades
 {
+    // Datos de cliente guardados
     public class ClientData : IDatoDeCliente
     {
         public int Id { get; set; }

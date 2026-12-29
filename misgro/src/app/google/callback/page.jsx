@@ -1,15 +1,16 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import axios from "axios"; // Keep axios for this direct call
+import axios from "axios";
 
+// Aquí regresa Google después de iniciar sesión
 export default function GoogleCallbackPage() {
   const searchParams = useSearchParams();
   const [message, setMessage] = useState("Procesando Google OAuth...");
 
-  // This page (popup) needs to postMessage to the MAIN frontend origin
+  // Dirección de la tienda, para enviarle la sesión a la ventana principal
   const MAIN_FRONTEND_ORIGIN = process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000';
-  // The backend API URL
+  // Dirección de la API
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7223/api';
 
 
@@ -36,6 +37,7 @@ export default function GoogleCallbackPage() {
       return;
     }
 
+    // Cambia el código de Google por la sesión de la tienda
     const doExchange = async () => {
       try {
         const res = await axios.get(

@@ -7,6 +7,7 @@ import ProductList from "../components/ProductList";
 import { calcularPrecio } from "../utils/precio";
 import API, { urlImagen } from "../services/api";
 
+// Portada de la tienda
 export default function HomePage() {
   const { user } = useContext(AuthContext);
   const [productos, setProductos] = useState([]);

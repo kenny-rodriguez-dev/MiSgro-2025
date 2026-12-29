@@ -6,6 +6,7 @@ using Dominio.Reglas;
 
 namespace Aplicacion.CasosDeUso
 {
+    // Opiniones de los productos
     public class Opiniones : IOpiniones
     {
         private readonly IRepositorioOpiniones _opiniones;
@@ -25,6 +26,7 @@ namespace Aplicacion.CasosDeUso
 
         public Task<List<ResumenDeOpinionesDto>> ResumenAsync() => _opiniones.ResumenAsync();
 
+        // Opiniones de un producto, y si la persona puede dejar la suya
         public async Task<OpinionesDeProductoDto> DeProductoAsync(int productoId, int? quien)
         {
             var datos = await _opiniones.DeProductoAsync(productoId);
@@ -39,6 +41,7 @@ namespace Aplicacion.CasosDeUso
             return new OpinionesDeProductoDto(opiniones, puedeOpinar);
         }
 
+        // Guarda una opinión
         public async Task PublicarAsync(int quien, int productoId, int estrellas, string comentario, ArchivoSubido? foto)
         {
             if (!await _pedidos.ComproAsync(quien, productoId)) throw new ReglaDeNegocioException("Solo puedes opinar sobre productos que compraste.");

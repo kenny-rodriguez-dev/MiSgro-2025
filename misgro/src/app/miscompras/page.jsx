@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import API from "../../services/api";
 import { fechaCorta } from "../../utils/pedido";
 import { dinero } from "../../utils/precio";
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -26,24 +26,24 @@ import {
   IconButton,
 } from "@mui/material";
 import { ArrowLeft, ArrowRight, ShoppingCart } from "@mui/icons-material";
-/* Breadcrumb */
 import Breadcrumb from "../../components/Breadcrumb";
 
+// Compras del cliente
 export default function MisComprasPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
   const [ordersList, setOrdersList] = useState([]);
   const [loading, setLoading] = useState(true);
-  // Lista con “displayIndex”
+  // Compras con su número
   const [augmentedOrders, setAugmentedOrders] = useState([]);
   // Búsqueda
   const [searchTerm, setSearchTerm] = useState("");
-  // Orden => dateDesc, dateAsc, totalDesc, totalAsc
+  // Orden
   const [sortMethod, setSortMethod] = useState("dateDesc");
-  // Paginación
+  // Páginas
   const pageSize = 5;
   const [currentPage, setCurrentPage] = useState(1);
-  // Snackbar
+  // Mensajes
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("success");
@@ -53,14 +53,14 @@ export default function MisComprasPage() {
     setSnackOpen(true);
   };
   const closeSnack = () => setSnackOpen(false);
-  // Función para colorear estados al estilo admin/orders
+  // Color de cada estado
   const getStatusBGColor = (status) => {
     switch (status) {
       case "Enviado":
         return "bg-green-100 text-green-800";
       case "Cancelado":
         return "bg-red-100 text-red-800";
-      default: // Pendiente u otro
+      default: // Pendiente
         return "bg-yellow-100 text-yellow-800";
     }
   };
@@ -73,14 +73,15 @@ export default function MisComprasPage() {
       }
     }
   }, [loadingAuth, user, router]);
+  // Trae las compras
   const loadMyOrders = async (userId) => {
     setLoading(true);
     try {
       const res = await API.get(`/orders/myorders?userId=${userId}`);
       const rawOrders = res.data.map((x) => x.order);
-      // Ordenar ASC por fecha => para el displayIndex
+      // Primero las más antiguas, para numerarlas en orden
       rawOrders.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-      // Asignar displayIndex = i+1
+      // La primera compra es la 1, la segunda es la 2...
       const withIndex = rawOrders.map((o, i) => ({
         ...o,
         displayIndex: i + 1,
@@ -91,10 +92,10 @@ export default function MisComprasPage() {
       setLoading(false);
     }
   };
-  // Filtrado + Orden => genera “augmentedOrders”
+  // Busca y ordena la lista
   useEffect(() => {
     let temp = [...ordersList];
-    // Filtrar x searchTerm => displayIndex o ID
+    // Busca por número de compra o de pedido
     if (searchTerm.trim()) {
       const lower = searchTerm.toLowerCase();
       temp = temp.filter(
@@ -103,7 +104,7 @@ export default function MisComprasPage() {
           o.id.toString().includes(lower)
       );
     }
-    // Orden => dateDesc, dateAsc, totalDesc, totalAsc
+    // Ordena
     switch (sortMethod) {
       case "dateAsc":
         temp.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
@@ -123,7 +124,7 @@ export default function MisComprasPage() {
     setAugmentedOrders(temp);
     setCurrentPage(1);
   }, [ordersList, searchTerm, sortMethod]);
-  // Paginación
+  // Compras de la página actual
   const totalPages = Math.ceil(augmentedOrders.length / pageSize);
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = startIndex + pageSize;
@@ -165,7 +166,7 @@ export default function MisComprasPage() {
               Volver
             </Button>
           </div>
-          {/* Barra de búsqueda y orden */}
+          {/* Búsqueda y orden */}
           <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <TextField
               label="Buscar pedido (por # interno o ID)"
@@ -193,7 +194,7 @@ export default function MisComprasPage() {
             <Typography>No se encontraron compras.</Typography>
           ) : (
             <>
-              {/* VISTA DE TABLA PARA ESCRITORIO */}
+              {/* Tabla para la computadora */}
               <div className="hidden md:block overflow-x-auto">
                 <Table sx={{ tableLayout: "fixed" }}>
                   <TableHead>
@@ -236,7 +237,7 @@ export default function MisComprasPage() {
                 </Table>
               </div>
 
-              {/* VISTA DE TARJETAS PARA MÓVIL */}
+              {/* Tarjetas para el celular */}
               <div className="block md:hidden space-y-4">
                 {paginatedData.map((o) => {
                   const localDate = fechaCorta(o);

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Pagos con PayPal
     [Authorize]
     public class PaymentsController : ControladorBase
     {

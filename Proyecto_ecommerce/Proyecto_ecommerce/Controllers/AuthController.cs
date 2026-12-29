@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Registro, inicio de sesión y contraseñas
     public class AuthController : ControladorBase
     {
         private readonly IAutenticacion _autenticacion;

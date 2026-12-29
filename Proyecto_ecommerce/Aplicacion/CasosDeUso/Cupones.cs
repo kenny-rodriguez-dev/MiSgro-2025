@@ -47,6 +47,7 @@ namespace Aplicacion.CasosDeUso
         private async Task<Coupon> ObtenerAsync(int id) =>
             await _cupones.ObtenerAsync(id) ?? throw ReglaDeNegocioException.NoEncontrado("Cupón no encontrado.");
 
+        // Revisa los datos y los pasa al cupón
         private async Task CopiarAsync(CouponRequest datos, Coupon cupon)
         {
             var codigo = datos.Code.ToUpperInvariant();

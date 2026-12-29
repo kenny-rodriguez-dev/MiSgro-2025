@@ -55,6 +55,7 @@ namespace Infraestructura.Datos
               );",
         };
 
+        // Agrega lo que falte
         public static async Task AplicarAsync(AppDbContext db, CancellationToken cancelar = default)
         {
             foreach (var (tabla, columna, tipo) in Columnas)

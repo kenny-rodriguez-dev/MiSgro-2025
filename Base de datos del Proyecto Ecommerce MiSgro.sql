@@ -1,6 +1,4 @@
-﻿-------------------------------------------------------
--- 1. Crear la Base de Datos (si no existe)
--------------------------------------------------------
+﻿-- Crea la base de datos si no existe
 IF NOT EXISTS(SELECT name FROM sys.databases WHERE name = 'Proyecto_ecommerce')
 BEGIN
     CREATE DATABASE Proyecto_ecommerce;
@@ -15,9 +13,7 @@ GO
 USE Proyecto_ecommerce;
 GO
 
--------------------------------------------------------
--- 2. TABLA: Users
--------------------------------------------------------
+-- Usuarios
 IF OBJECT_ID('dbo.Users', 'U') IS NOT NULL
     DROP TABLE dbo.Users;
 GO
@@ -38,9 +34,7 @@ CREATE TABLE dbo.Users
 );
 GO
 
--------------------------------------------------------
--- 3. TABLA: Products
--------------------------------------------------------
+-- Productos
 IF OBJECT_ID('dbo.Products', 'U') IS NOT NULL
     DROP TABLE dbo.Products;
 GO
@@ -55,18 +49,16 @@ CREATE TABLE dbo.Products
     Stock INT NOT NULL DEFAULT 0,
     CreatedAt DATETIME NOT NULL DEFAULT GETUTCDATE(),
 
-    -- Campos para descuento individual
+    -- Descuento del producto
     DiscountPercent DECIMAL(5,2) NOT NULL DEFAULT 0,
     IsDiscountActive BIT NOT NULL DEFAULT 0,
 
-    -- NUEVO: Columna para la 'ShortDescription' (opcional)
+    -- Descripción corta, es opcional
     ShortDescription NVARCHAR(100) NULL
 );
 GO
 
--------------------------------------------------------
--- 4. TABLA: CartItems
--------------------------------------------------------
+-- Carrito
 IF OBJECT_ID('dbo.CartItems', 'U') IS NOT NULL
     DROP TABLE dbo.CartItems;
 GO
@@ -91,9 +83,7 @@ FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 5. TABLA: Orders
--------------------------------------------------------
+-- Pedidos
 IF OBJECT_ID('dbo.Orders', 'U') IS NOT NULL
     DROP TABLE dbo.Orders;
 GO
@@ -116,9 +106,7 @@ FOREIGN KEY (UserId) REFERENCES dbo.Users(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 6. TABLA: OrderItems
--------------------------------------------------------
+-- Productos de cada pedido
 IF OBJECT_ID('dbo.OrderItems', 'U') IS NOT NULL
     DROP TABLE dbo.OrderItems;
 GO
@@ -143,9 +131,7 @@ FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 7. TABLA: WishlistItems
--------------------------------------------------------
+-- Favoritos
 IF OBJECT_ID('dbo.WishlistItems', 'U') IS NOT NULL
     DROP TABLE dbo.WishlistItems;
 GO
@@ -169,9 +155,7 @@ FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 8. TABLA: Categories
--------------------------------------------------------
+-- Categorías
 IF OBJECT_ID('dbo.Categories', 'U') IS NOT NULL
     DROP TABLE dbo.Categories;
 GO
@@ -183,9 +167,7 @@ CREATE TABLE dbo.Categories
 );
 GO
 
--------------------------------------------------------
--- 9. TABLA: ProductCategories
--------------------------------------------------------
+-- Qué categorías tiene cada producto
 IF OBJECT_ID('dbo.ProductCategories', 'U') IS NOT NULL
     DROP TABLE dbo.ProductCategories;
 GO
@@ -208,9 +190,7 @@ FOREIGN KEY (CategoryId) REFERENCES dbo.Categories(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 10. TABLA: Settings
--------------------------------------------------------
+-- IVA, envío y descuento de la tienda
 IF OBJECT_ID('dbo.Settings', 'U') IS NOT NULL
     DROP TABLE dbo.Settings;
 GO
@@ -221,14 +201,12 @@ CREATE TABLE dbo.Settings
     TaxRate DECIMAL(5,2) NOT NULL DEFAULT 12,
     ShippingCost DECIMAL(18,2) NOT NULL DEFAULT 0,
 
-    -- Descuento global
+    -- Descuento para toda la tienda
     GlobalDiscountPercent DECIMAL(5,2) NOT NULL DEFAULT 0
 );
 GO
 
--------------------------------------------------------
--- 11. TABLA: ShippingAddresses
--------------------------------------------------------
+-- Direcciones guardadas
 IF OBJECT_ID('dbo.ShippingAddresses', 'U') IS NOT NULL
     DROP TABLE dbo.ShippingAddresses;
 GO
@@ -250,9 +228,7 @@ FOREIGN KEY (UserId) REFERENCES dbo.Users(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 12. TABLA: PaymentMethods
--------------------------------------------------------
+-- Métodos de pago guardados
 IF OBJECT_ID('dbo.PaymentMethods', 'U') IS NOT NULL
     DROP TABLE dbo.PaymentMethods;
 GO
@@ -272,9 +248,7 @@ FOREIGN KEY (UserId) REFERENCES dbo.Users(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 13. TABLA: BillingDetails
--------------------------------------------------------
+-- Datos de facturación guardados
 IF OBJECT_ID('dbo.BillingDetails', 'U') IS NOT NULL
     DROP TABLE dbo.BillingDetails;
 GO
@@ -296,9 +270,7 @@ FOREIGN KEY (UserId) REFERENCES dbo.Users(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 14. TABLA: ClientDatas
--------------------------------------------------------
+-- Datos de cliente guardados
 IF OBJECT_ID('dbo.ClientDatas', 'U') IS NOT NULL
     DROP TABLE dbo.ClientDatas;
 GO
@@ -322,9 +294,7 @@ FOREIGN KEY (UserId) REFERENCES dbo.Users(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 15. TABLAS: OrderShippings, OrderBillings, OrderClients
--------------------------------------------------------
+-- Envío, facturación y cliente de cada pedido
 IF OBJECT_ID('dbo.OrderShippings', 'U') IS NOT NULL
     DROP TABLE dbo.OrderShippings;
 GO
@@ -392,9 +362,7 @@ FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- 16. TABLA: ExtraTaxes
--------------------------------------------------------
+-- Impuestos extra
 IF OBJECT_ID('dbo.ExtraTaxes', 'U') IS NOT NULL
     DROP TABLE dbo.ExtraTaxes;
 GO
@@ -409,10 +377,7 @@ CREATE TABLE dbo.ExtraTaxes
 );
 GO
 
--------------------------------------------------------
--- 17. TABLA: ProductImages
--- (Para múltiples imágenes de un producto)
--------------------------------------------------------
+-- Más imágenes de los productos
 IF OBJECT_ID('dbo.ProductImages', 'U') IS NOT NULL
     DROP TABLE dbo.ProductImages;
 GO
@@ -431,14 +396,9 @@ FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id)
 ON DELETE CASCADE;
 GO
 
--------------------------------------------------------
--- FIN
--------------------------------------------------------
 PRINT 'Estructura de tablas creada/actualizada exitosamente. Incluye ShortDescription y ProductImages.';
 
--------------------------------------------------------
--- 18. COLUMNAS NUEVAS: desglose del pedido y confirmación del correo
--------------------------------------------------------
+-- Columnas para el desglose del pedido y la confirmación del correo
 ALTER TABLE dbo.Orders ADD
     Subtotal DECIMAL(18,2) NULL,
     DiscountAmount DECIMAL(18,2) NULL,
@@ -460,9 +420,7 @@ ALTER TABLE dbo.Users ADD
     DeletedAt DATETIME2 NULL;
 GO
 
--------------------------------------------------------
--- 19. TABLA: Coupons
--------------------------------------------------------
+-- Cupones
 IF OBJECT_ID('dbo.Coupons', 'U') IS NOT NULL
     DROP TABLE dbo.Coupons;
 GO
@@ -481,9 +439,7 @@ CREATE TABLE dbo.Coupons
 );
 GO
 
--------------------------------------------------------
--- 20. TABLA: Reviews
--------------------------------------------------------
+-- Opiniones de los productos
 IF OBJECT_ID('dbo.Reviews', 'U') IS NOT NULL
     DROP TABLE dbo.Reviews;
 GO

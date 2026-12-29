@@ -5,6 +5,7 @@ using Proyecto_ecommerce.Formularios;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Opiniones de los productos
     public class ReviewsController : ControladorBase
     {
         private readonly IOpiniones _opiniones;

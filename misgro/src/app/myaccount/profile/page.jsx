@@ -28,7 +28,7 @@ export default function ProfilePage() {
     API.get("/myaccount/profile")
       .then((res) => setPerfil(res.data))
       .catch((err) => setError(mensajeDeError(err)));
-    // Solo depende del número de usuario: al guardar cambia el nombre y no hace falta pedir todo otra vez
+    // Solo depende del usuario, para no pedir todo otra vez al guardar
   }, [loadingAuth, user?.id]);
 
   const guardar = async (e) => {

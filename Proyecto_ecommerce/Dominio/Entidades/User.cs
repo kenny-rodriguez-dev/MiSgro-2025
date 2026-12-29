@@ -1,5 +1,6 @@
 namespace Dominio.Entidades
 {
+    // Persona con una cuenta en la tienda
     public class User
     {
         public int Id { get; set; }
@@ -12,11 +13,11 @@ namespace Dominio.Entidades
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-        // Fecha/hora del último cambio de contraseña
+        // Cuándo cambió la contraseña por última vez
         public DateTime? LastPasswordChange { get; set; } = null;
 
-        // **NUEVO**: Nos indicará si la última vez que cambió la contraseña
-        // fue a través de "LocalReset" (la página de código) o "AccountChange" (esta nueva vía interna).
+        // Cómo la cambió: "LocalReset" es con el código del correo
+        // y "AccountChange" es desde su cuenta
         public string? LastPasswordChangeMethod { get; set; } = null;
 
         // Confirmación del correo: hasta que no se confirma, la cuenta no puede iniciar sesión

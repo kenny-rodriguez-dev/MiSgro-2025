@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Datos de la cuenta de cada persona
     [Authorize]
     public class MyAccountController : ControladorBase
     {

@@ -1,5 +1,6 @@
 ﻿namespace Dominio.Entidades
 {
+    // Producto de la tienda
     public class Product
     {
         public int Id { get; set; }
@@ -10,11 +11,11 @@
         public int Stock { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        // Descuento individual
+        // Descuento de este producto
         public decimal DiscountPercent { get; set; } = 0;
         public bool IsDiscountActive { get; set; } = false;
 
-        // NUEVO: Descripción corta (opcional)
-        public string? ShortDescription { get; set; } // con límite 40 palabras / 100 chars
+        // Descripción corta, es opcional
+        public string? ShortDescription { get; set; }
     }
 }

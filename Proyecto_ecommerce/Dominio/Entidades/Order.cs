@@ -1,5 +1,6 @@
 namespace Dominio.Entidades
 {
+    // Pedido de un cliente
     public class Order
     {
         public int Id { get; set; }
@@ -12,8 +13,8 @@ namespace Dominio.Entidades
         public string? ShippingEta { get; set; }  // Por ejemplo "2026-12-30"
         public string? CancelReason { get; set; } // Motivo de la cancelación
 
-        // Desglose tal como estaba el día de la compra. Si después cambia el IVA o el envío, el pedido no se altera.
-        // Los pedidos muy antiguos pueden no tenerlo, por eso aceptan null
+        // Cuentas del día de la compra. Si después cambia el IVA o el envío, el pedido no cambia.
+        // Los pedidos muy antiguos pueden no tenerlas, por eso aceptan null
         public decimal? Subtotal { get; set; }
         public decimal? DiscountAmount { get; set; }
         public decimal? TaxRate { get; set; }

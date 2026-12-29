@@ -2,6 +2,7 @@
 
 import { Typography } from "@mui/material";
 
+// Aviso de los métodos de pago
 export default function PaymentMethods() {
   return (
     <div className="my-6 text-center">
@@ -11,7 +12,6 @@ export default function PaymentMethods() {
       <Typography variant="body2" color="text.secondary">
         Tarjeta de Crédito, PayPal, Transferencia Bancaria, etc.
       </Typography>
-      {/* Aquí podrías integrar pasarelas como Stripe o PayPal. */}
     </div>
   );
 }

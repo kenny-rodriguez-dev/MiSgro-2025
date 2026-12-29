@@ -8,6 +8,7 @@ using Infraestructura.Datos;
 
 namespace Proyecto_ecommerce.Pruebas
 {
+    // Pruebas de las cuentas y de las opiniones
     [Collection("Tienda")]
     public class CuentasPruebas
     {

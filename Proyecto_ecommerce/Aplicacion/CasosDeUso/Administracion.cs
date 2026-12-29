@@ -34,6 +34,7 @@ namespace Aplicacion.CasosDeUso
                 : new UsuarioDto(u.Id, u.FirstName, u.LastName, u.Email, u.Role, u.CreatedAt)).ToList();
         }
 
+        // Cambia el rol de un usuario
         public async Task<User> CambiarRolAsync(Persona quien, int userId, string rol)
         {
             if (rol is not ("User" or "Supervisor" or "Admin")) throw new ReglaDeNegocioException("Ese rol no existe.");
@@ -50,6 +51,7 @@ namespace Aplicacion.CasosDeUso
             return usuario;
         }
 
+        // Datos de entrega de todos los pedidos
         public async Task<EntregasDto> EntregasAsync(Persona quien)
         {
             // Relaciona cada pedido con la persona que lo hizo
@@ -62,6 +64,7 @@ namespace Aplicacion.CasosDeUso
             return entregas;
         }
 
+        // Direcciones, facturación o datos que guardaron los clientes
         public async Task<List<T>> DatosDeClientesAsync<T>(Persona quien) where T : class, IDatoDeCliente
         {
             var datos = await _datos.ListarTodosAsync<T>();
@@ -70,6 +73,7 @@ namespace Aplicacion.CasosDeUso
             return datos;
         }
 
+        // Oculta los registros que cumplen la condición
         private static void OcultarSi<T>(List<T> registros, Func<T, bool> condicion) where T : class
         {
             foreach (var registro in registros.Where(condicion)) PrivacidadDemo.Ocultar(registro);

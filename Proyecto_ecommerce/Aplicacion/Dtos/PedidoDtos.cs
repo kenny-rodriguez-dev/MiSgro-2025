@@ -14,6 +14,7 @@ namespace Aplicacion.Dtos
         public ClientInfo? Client { get; set; }
     }
 
+    // Dirección de envío
     public class ShippingInfo
     {
         public string FirstName { get; set; } = "";
@@ -25,6 +26,7 @@ namespace Aplicacion.Dtos
         public string AddressLine { get; set; } = "";
     }
 
+    // Datos de facturación
     public class BillingInfo
     {
         public string Country { get; set; } = "";
@@ -34,6 +36,7 @@ namespace Aplicacion.Dtos
         public string? AddressLine2 { get; set; }
     }
 
+    // Datos de quien compra
     public class ClientInfo
     {
         public string FirstName { get; set; } = "";
@@ -45,11 +48,13 @@ namespace Aplicacion.Dtos
         public string? OrderNotes { get; set; }
     }
 
+    // Fecha en que llega el pedido
     public class SendOrderRequest
     {
         [Required, StringLength(50)] public string EstimatedTime { get; set; } = "";
     }
 
+    // Motivo de la cancelación
     public class CancelOrderRequest
     {
         [Required, StringLength(300)] public string CancelReason { get; set; } = "";

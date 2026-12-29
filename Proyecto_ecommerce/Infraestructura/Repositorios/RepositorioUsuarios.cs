@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infraestructura.Repositorios
 {
+    // Consultas de los usuarios
     public class RepositorioUsuarios : IRepositorioUsuarios
     {
         private readonly AppDbContext _db;
@@ -21,6 +22,7 @@ namespace Infraestructura.Repositorios
         public void Agregar(PasswordResetCode codigo) => _db.PasswordResetCodes.Add(codigo);
         public void Quitar(PasswordResetCode codigo) => _db.PasswordResetCodes.Remove(codigo);
 
+        // Borra las direcciones, tarjetas y demás datos de la persona
         public async Task BorrarDatosPersonalesAsync(int id, string correo)
         {
             var pedidos = await _db.Orders.Where(o => o.UserId == id).Select(o => o.Id).ToListAsync();
@@ -40,6 +42,7 @@ namespace Infraestructura.Repositorios
 
         public Task BorrarAsync(int id) => _db.Users.Where(u => u.Id == id).ExecuteDeleteAsync();
 
+        // Quita el nombre y el correo, pero deja la ficha para sus pedidos
         public Task DejarAnonimoAsync(int id) => _db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(u => u
             .SetProperty(x => x.FirstName, "Cuenta")
             .SetProperty(x => x.LastName, "eliminada")

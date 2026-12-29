@@ -5,6 +5,7 @@ import API from "../services/api";
 
 export const WishlistContext = createContext();
 
+// Guarda los favoritos y los comparte con toda la tienda
 export const WishlistProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
   const [wishlistItems, setWishlistItems] = useState([]);
@@ -17,6 +18,7 @@ export const WishlistProvider = ({ children }) => {
     }
   }, [user]);
 
+  // Trae los favoritos de la base de datos
   const fetchWishlistFromDB = async (userId) => {
     try {
       const res = await API.get(`/wishlist?userId=${userId}`);
@@ -26,20 +28,22 @@ export const WishlistProvider = ({ children }) => {
     }
   };
 
+  // Agrega un favorito
   const addToWishlist = async (product) => {
     if (!user) {
-        // El UI debe prevenir que se llame a esta función si no hay usuario.
+        // Sin una sesión iniciada no hace nada
         return;
     }
     try {
       await API.post(`/wishlist?userId=${user.id}&productId=${product.id}`);
       await fetchWishlistFromDB(user.id);
     } catch (error) {
-      // El interceptor maneja el 401.
+      // Si la sesión venció, el aviso sale solo
       console.error("Error al agregar a wishlist:", error);
     }
   };
 
+  // Quita un favorito
   const removeFromWishlist = async (id) => {
     if (!user) return;
     try {

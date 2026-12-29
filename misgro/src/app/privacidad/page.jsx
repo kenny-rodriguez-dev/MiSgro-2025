@@ -56,18 +56,19 @@ const bloques = [
   },
 ];
 
+// Página de privacidad
 export default function PrivacidadPage() {
   return (
     <section className="max-w-3xl mx-auto p-4">
-      {/* Ruta de navegación: Inicio / Política de privacidad */}
+      {/* Ruta: Inicio / Política de privacidad */}
       <Breadcrumb items={[{ label: "Inicio", href: "/" }, { label: "Política de privacidad" }]} />
 
-      {/* Tarjeta blanca con el texto, igual que en las demás páginas */}
+      {/* Tarjeta con el texto */}
       <article className="bg-white text-gray-800 rounded-lg shadow-md p-6 md:p-8">
         <h1 className="text-3xl font-bold mb-2">Política de privacidad</h1>
         <p className="text-sm text-gray-500 mb-6">Última actualización: 28 de diciembre de 2026</p>
 
-        {/* Recorre la lista de arriba y dibuja cada bloque */}
+        {/* Dibuja cada bloque de la lista */}
         {bloques.map((bloque) => (
           <div key={bloque.titulo} id={bloque.id} className="mb-6 scroll-mt-24">
             <h2 className="text-xl font-semibold mb-2 text-[#008540]">{bloque.titulo}</h2>

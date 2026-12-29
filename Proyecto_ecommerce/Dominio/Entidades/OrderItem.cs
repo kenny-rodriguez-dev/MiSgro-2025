@@ -1,5 +1,6 @@
 ﻿namespace Dominio.Entidades
 {
+    // Producto de un pedido
     public class OrderItem
     {
         public int Id { get; set; }

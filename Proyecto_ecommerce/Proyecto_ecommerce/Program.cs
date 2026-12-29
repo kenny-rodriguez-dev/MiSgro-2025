@@ -38,7 +38,7 @@ if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(builder.Configur
 var cadenaConexion = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
     ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
-// DbContext
+// Base de datos
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         cadenaConexion,
@@ -48,26 +48,26 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Llena la tienda con datos de prueba al arrancar (se apaga con DatosDePrueba:Activo = false)
 builder.Services.AddHostedService<SembradoInicial>();
 
-// Aumentar límite de subida
+// Tamaño máximo de los archivos que se suben
 builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = 200_000_000;
 });
 
-// CORS
+// Página que puede usar esta API
 var frontendOrigin = builder.Configuration["FrontendOrigin"];
 if (string.IsNullOrEmpty(frontendOrigin))
 {
     Console.WriteLine("Warning: FrontendOrigin not configured in appsettings.json. CORS might not work as expected in production.");
-    // Fallback for local development if not set, but ensure it's set for production.
+    // Si no está configurada, usa la de tu PC
     frontendOrigin = "http://localhost:3000";
 }
 
 builder.Services.AddCors(opt =>
 {
-    opt.AddPolicy("ProductionPolicy", policy => // Renamed for clarity
+    opt.AddPolicy("ProductionPolicy", policy =>
     {
-        policy.WithOrigins(frontendOrigin) // Use configured origin
+        policy.WithOrigins(frontendOrigin)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -156,7 +156,7 @@ builder.Services.AddSwaggerGen(c =>
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
 {
-    // Si falta la clave, la aplicacion se detiene: es mas seguro que usar una clave que todos conocen
+    // Si falta la clave, la API se detiene. Es más seguro que usar una clave que todos conocen
     throw new InvalidOperationException("Falta Jwt:Key (minimo 32 caracteres). Ponla en appsettings.Secrets.json o en una variable de entorno.");
 }
 
@@ -205,7 +205,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseCors("ProductionPolicy"); // Use the named policy
+app.UseCors("ProductionPolicy");
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();

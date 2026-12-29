@@ -5,6 +5,7 @@ using Proyecto_ecommerce.Formularios;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Productos
     public class ProductsController : ControladorBase
     {
         private readonly ICatalogo _catalogo;

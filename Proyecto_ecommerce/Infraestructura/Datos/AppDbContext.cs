@@ -3,6 +3,7 @@ using Dominio.Entidades;
 
 namespace Infraestructura.Datos
 {
+    // Conexión con la base de datos y sus tablas
     public class AppDbContext : DbContext
     {
         public AppDbContext(DbContextOptions<AppDbContext> options)
@@ -29,7 +30,7 @@ namespace Infraestructura.Datos
         public DbSet<ExtraTax> ExtraTaxes { get; set; } = null!;
         public DbSet<ProductImage> ProductImages { get; set; } = null!;
 
-        // NUEVO: DbSet para los códigos de restablecimiento de contraseña
+        // Códigos para cambiar la contraseña
         public DbSet<PasswordResetCode> PasswordResetCodes { get; set; } = null!;
 
         public DbSet<Coupon> Coupons { get; set; } = null!;
@@ -51,7 +52,7 @@ namespace Infraestructura.Datos
             modelBuilder.Entity<ProductImage>()
                 .HasKey(pi => pi.Id);
 
-            // NUEVO: Configuración para la entidad PasswordResetCode (Email como PK)
+            // El correo es la llave, porque hay un solo código por correo
             modelBuilder.Entity<PasswordResetCode>()
                 .HasKey(prc => prc.Email);
 

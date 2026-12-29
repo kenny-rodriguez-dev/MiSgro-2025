@@ -1,5 +1,6 @@
 ﻿namespace Dominio.Entidades
 {
+    // Une un producto con una categoría
     public class ProductCategory
     {
         public int ProductId { get; set; }

@@ -139,6 +139,7 @@ namespace Infraestructura.Datos
             await db.SaveChangesAsync(cancelar);
         }
 
+        // IVA, envío e impuesto extra
         private static async Task SembrarAjustesAsync(AppDbContext db, CancellationToken cancelar)
         {
             // Busca la configuración de la tienda (IVA y envío)
@@ -163,6 +164,7 @@ namespace Infraestructura.Datos
             await db.SaveChangesAsync(cancelar);
         }
 
+        // Cuentas de prueba
         private static async Task SembrarCuentasAsync(AppDbContext db, CancellationToken cancelar)
         {
             foreach (var (nombre, apellido, correo, rol) in Cuentas)
@@ -186,6 +188,7 @@ namespace Infraestructura.Datos
             await db.SaveChangesAsync(cancelar);
         }
 
+        // Categorías y productos
         private static async Task SembrarCatalogoAsync(AppDbContext db, CancellationToken cancelar)
         {
             // Agrega las categorías que falten
@@ -232,6 +235,7 @@ namespace Infraestructura.Datos
             await db.SaveChangesAsync(cancelar);
         }
 
+        // Dirección, favoritos y pedidos del cliente de prueba
         private static async Task SembrarDatosDelClienteAsync(AppDbContext db, CancellationToken cancelar)
         {
             // Todo lo de abajo pertenece a la cuenta de cliente de prueba

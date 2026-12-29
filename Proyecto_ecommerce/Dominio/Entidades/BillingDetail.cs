@@ -1,5 +1,6 @@
 namespace Dominio.Entidades
 {
+    // Datos de facturación guardados
     public class BillingDetail : IDatoDeCliente
     {
         public int Id { get; set; }

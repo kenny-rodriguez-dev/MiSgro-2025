@@ -55,6 +55,7 @@ namespace Infraestructura.Servicios
         // PayPal recibe los montos como texto con punto decimal, por ejemplo "25.90"
         private static string Texto(decimal monto) => monto.ToString("F2", CultureInfo.InvariantCulture);
 
+        // Hace una petición a PayPal
         private async Task<JsonElement> EnviarAsync(HttpMethod metodo, string ruta, object? cuerpo = null, string? idUnico = null)
         {
             if (ClientId == null) throw new ReglaDeNegocioException("El pago con PayPal no está disponible.");

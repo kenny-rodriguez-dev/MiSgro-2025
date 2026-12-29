@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import NextLink from "next/link";
 import { useTheme } from "../../theme-provider";
 
-/* ChartJS */
+// Gráficos
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -19,7 +19,7 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -40,10 +40,11 @@ ChartJS.register(
   Legend
 );
 
+// Métricas de la tienda: ventas, usuarios y productos más vendidos
 export default function AnalysisPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
-  const { darkMode } = useTheme(); // Hook para el modo oscuro
+  const { darkMode } = useTheme(); // Para saber si está el modo oscuro
 
   const [totalUsers, setTotalUsers] = useState(0);
   const [totalOrders, setTotalOrders] = useState(0);
@@ -63,6 +64,7 @@ export default function AnalysisPage() {
     }
   }, [loadingAuth, user, router]);
 
+  // Pide los datos y arma el gráfico
   const fetchAnalysisData = async () => {
     setLoading(true);
     try {
@@ -77,12 +79,11 @@ export default function AnalysisPage() {
       }
       setRevenue(sum);
 
-      // Ahora el Supervisor puede ver los usuarios (requiere cambio en backend)
+      // Usuarios registrados como clientes
       const usersRes = await API.get("/users");
       const userOnly = usersRes.data.filter((u) => u.role === "User");
       setTotalUsers(userOnly.length);
 
-      // Productos que se están agotando
       const pocoRes = await API.get("/products/lowstock");
       setPocoStock(pocoRes.data);
 
@@ -110,14 +111,14 @@ export default function AnalysisPage() {
     setLoading(false);
   };
   
-  // Opciones para hacer el gráfico responsivo y controlar su tamaño
+  // Opciones del gráfico
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
         labels: {
-          color: darkMode ? 'white' : '#666', // Color de la leyenda del gráfico
+          color: darkMode ? 'white' : '#666',
         },
       },
     },
@@ -173,7 +174,7 @@ export default function AnalysisPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Tarjeta de Usuarios */}
+              {/* Usuarios */}
               <div className={`p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-purple-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
                   Clientes
@@ -183,7 +184,7 @@ export default function AnalysisPage() {
                 </Typography>
               </div>
 
-              {/* Tarjeta de Pedidos Totales */}
+              {/* Pedidos */}
               <div className={`p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-green-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
                   Pedidos Totales
@@ -196,7 +197,7 @@ export default function AnalysisPage() {
                 </Typography>
               </div>
 
-              {/* Tarjeta de Ingresos */}
+              {/* Ingresos */}
               <div className={`p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-blue-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
                   Ingresos Totales (sin cancelados)
@@ -206,7 +207,7 @@ export default function AnalysisPage() {
                 </Typography>
               </div>
 
-              {/* Tarjeta de Top Productos */}
+              {/* Productos más vendidos */}
               <div className={`p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-yellow-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
                   Los 3 más vendidos
@@ -224,7 +225,7 @@ export default function AnalysisPage() {
                 )}
               </div>
               
-              {/* Aviso de productos que se están agotando */}
+              {/* Productos que se están agotando */}
               <div className={`md:col-span-2 p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-red-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
                   Se están agotando
@@ -240,7 +241,7 @@ export default function AnalysisPage() {
                 )}
               </div>
 
-              {/* Tarjeta del Gráfico */}
+              {/* Gráfico */}
               <div className={`md:col-span-2 p-4 rounded shadow-sm ${darkMode ? 'bg-gray-700 text-gray-100' : 'bg-gray-50'}`}>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
                   Ventas por Pedido (excluye cancelados)

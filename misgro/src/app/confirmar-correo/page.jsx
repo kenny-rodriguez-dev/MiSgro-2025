@@ -6,6 +6,7 @@ import API from "../../services/api";
 import { useAviso } from "../../context/AvisoContext";
 import { mensajeDeError } from "../../utils/errores";
 
+// Pide el código que llegó al correo
 function Formulario() {
   const router = useRouter();
   const correo = useSearchParams().get("email") || "";
@@ -14,6 +15,7 @@ function Formulario() {
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
+  // Envía el código
   const confirmar = async (e) => {
     e.preventDefault();
     setError("");
@@ -28,6 +30,7 @@ function Formulario() {
     }
   };
 
+  // Pide otro código
   const pedirOtro = async () => {
     setError("");
     try {

@@ -19,7 +19,7 @@ const secciones = [
   ["/admin/extrataxes", "Impuestos extra"],
 ];
 
-// Panel del administrador. Esta página carga los datos; cada parte de la pantalla está en components/admin
+// Panel del administrador. Aquí se cargan los datos y cada parte está en components/admin
 export default function AdminPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const { avisar } = useAviso();
@@ -32,6 +32,7 @@ export default function AdminPage() {
 
   const esAdmin = user?.role === "Admin";
 
+  // Trae los productos y las categorías
   const cargar = async () => {
     try {
       const [p, c, a, s] = await Promise.all([API.get("/products"), API.get("/categories"), API.get("/categories/allassignments"), API.get("/settings")]);
@@ -52,6 +53,7 @@ export default function AdminPage() {
   const nombresDeCategorias = (productId) =>
     categoriasDe(productId).map((id) => categorias.find((c) => c.id === id)?.name).filter(Boolean).join(", ") || "sin categoría";
 
+  // Borra lo que se confirmó
   const confirmarBorrado = async () => {
     try {
       await API.delete(porBorrar.ruta);

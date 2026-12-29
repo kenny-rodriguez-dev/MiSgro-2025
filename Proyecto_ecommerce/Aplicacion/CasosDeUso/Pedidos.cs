@@ -9,7 +9,7 @@ using Dominio.Reglas;
 namespace Aplicacion.CasosDeUso
 {
     // Reglas de los pedidos: calcular el carrito, comprar, consultar, enviar y cancelar.
-    // El controlador solo recibe la petición y responde; las decisiones se toman aquí
+    // El controlador solo recibe la petición y responde. Las decisiones se toman aquí
     public class Pedidos : IPedidos
     {
         private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -134,6 +134,7 @@ namespace Aplicacion.CasosDeUso
 
         private static ReglaDeNegocioException SinStock(Product producto) => new($"No hay suficiente stock de {producto.Name}.");
 
+        // Arma el pedido con los datos de la compra
         private static Order CrearPedido(CheckoutRequest datos, Compra compra)
         {
             var cuentas = compra.Cuentas;
@@ -165,6 +166,7 @@ namespace Aplicacion.CasosDeUso
 
         public async Task<List<Order>> TodosAsync() => EnHoraDeEcuador(await _pedidos.ListarAsync());
 
+        // Pedidos de una persona
         public async Task<List<PedidoCompletoDto>> DeUsuarioAsync(int userId)
         {
             var pedidos = EnHoraDeEcuador(await _pedidos.ListarAsync(userId));
@@ -173,6 +175,7 @@ namespace Aplicacion.CasosDeUso
             return pedidos.Select(p => Completar(p, entregas)).ToList();
         }
 
+        // Un pedido con sus datos de entrega
         public async Task<PedidoCompletoDto> VerAsync(Persona quien, int id)
         {
             var pedido = await ObtenerAsync(quien, id);
@@ -188,6 +191,7 @@ namespace Aplicacion.CasosDeUso
             return completo;
         }
 
+        // Productos de un pedido
         public async Task<List<LineaDePedidoDto>> LineasAsync(Persona quien, int id)
         {
             await ObtenerAsync(quien, id);
@@ -202,6 +206,7 @@ namespace Aplicacion.CasosDeUso
             return pedido;
         }
 
+        // Une el pedido con sus datos de entrega
         private static PedidoCompletoDto Completar(Order pedido, EntregasDto entregas) => new(
             pedido,
             entregas.Shippings.FirstOrDefault(s => s.OrderId == pedido.Id),

@@ -3,13 +3,14 @@ import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../../context/AuthContext";
 import API from "../../../services/api";
 import Link from "next/link";
+// Datos que llenaron los clientes, en tablas
 export default function FormsAdminPage() {
   const { user } = useContext(AuthContext);
   const isAdminOrSupervisor = user && (user.role === "Admin" || user.role === "Supervisor");
   const [addresses, setAddresses] = useState([]);
   const [billingDetails, setBillingDetails] = useState([]);
   const [clientDatas, setClientDatas] = useState([]);
-  // Nuevos:
+  // Datos de cada compra
   const [orderShippings, setOrderShippings] = useState([]);
   const [orderBillings, setOrderBillings] = useState([]);
   const [orderClients, setOrderClients] = useState([]);
@@ -22,11 +23,11 @@ export default function FormsAdminPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      // Existing
+      // Datos guardados en las cuentas
       const addRes = await API.get("/adminforms/addresses");
       const billRes = await API.get("/adminforms/billing");
       const clientRes = await API.get("/adminforms/clients");
-      // Nuevo: /adminforms/orders => shippings, billings, clients
+      // Datos usados en los pedidos
       const orderFormsRes = await API.get("/adminforms/orders");
       setAddresses(addRes.data);
       setBillingDetails(billRes.data);
@@ -51,7 +52,7 @@ export default function FormsAdminPage() {
       </div>
       <h2 className="text-2xl font-bold mb-4 text-center">Datos de Formularios</h2>
       {loading && <p>Cargando datos...</p>}
-      {/* 1) Direcciones de usuario (tabla ShippingAddresses) */}
+      {/* Direcciones de los usuarios */}
       <div className="mb-6">
         <h3 className="text-lg font-semibold mb-2">Direcciones de Envío (UserId)</h3>
         {addresses.length === 0 ? (
@@ -87,7 +88,7 @@ export default function FormsAdminPage() {
           </div>
         )}
       </div>
-      {/* 2) Facturación (UserId) */}
+      {/* Facturación */}
       <div className="mb-6">
         <h3 className="text-lg font-semibold mb-2">Detalles de Facturación (UserId)</h3>
         {billingDetails.length === 0 ? (
@@ -123,7 +124,7 @@ export default function FormsAdminPage() {
           </div>
         )}
       </div>
-      {/* 3) Datos de Cliente (UserId) */}
+      {/* Datos de cliente */}
       <div className="mb-6">
         <h3 className="text-lg font-semibold mb-2">Datos del Cliente (UserId)</h3>
         {clientDatas.length === 0 ? (
@@ -164,7 +165,7 @@ export default function FormsAdminPage() {
         )}
       </div>
       <hr className="my-6" />
-      {/* 4) OrderShippings, OrderBillings, OrderClients => datos REALES usados en cada compra */}
+      {/* Datos que se usaron en cada compra */}
       <div className="mb-6">
         <h3 className="text-lg font-semibold mb-2">Datos Reales de cada Orden (OrderShippings)</h3>
         {orderShippings.length === 0 ? (

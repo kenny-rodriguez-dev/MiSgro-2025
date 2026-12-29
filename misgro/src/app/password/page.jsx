@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import API from "../../services/api"; // Usa la dirección de la API configurada, tanto en tu PC como en Azure
+import API from "../../services/api"; // Dirección de la API
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -16,20 +16,21 @@ import {
   Box,
 } from "@mui/material";
 
+// Cambiar la contraseña con un código que llega al correo
 export default function PasswordPage() {
   const router = useRouter();
 
-  // Etapas: 1 = pedir email, 2 = verificar código, 3 = cambiar contraseña
+  // Pasos: 1 pedir el correo, 2 escribir el código, 3 poner la contraseña nueva
   const [stage, setStage] = useState(1);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [password1, setPassword1] = useState("");
   const [password2, setPassword2] = useState("");
 
-  // Flag para "demasiados intentos"
+  // Si se equivocó muchas veces
   const [tooManyAttempts, setTooManyAttempts] = useState(false);
 
-  // Snackbar
+  // Mensajes
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("info");
@@ -40,7 +41,7 @@ export default function PasswordPage() {
   };
   const closeSnack = () => setSnackOpen(false);
 
-  // 1) Enviar código
+  // Paso 1: enviar el código
   const handleSendCode = async (e) => {
     e.preventDefault();
     openSnack("Enviando código...", "info");
@@ -59,7 +60,7 @@ export default function PasswordPage() {
     }
   };
 
-  // 2) Verificar código
+  // Paso 2: revisar el código
   const handleVerifyCode = async (e) => {
     e.preventDefault();
     openSnack("Verificando código...", "info");
@@ -80,7 +81,7 @@ export default function PasswordPage() {
     }
   };
 
-  // 3) Cambiar contraseña
+  // Paso 3: guardar la contraseña nueva
   const [success, setSuccess] = useState(false);
   const handleChangePassword = async (e) => {
     e.preventDefault();
@@ -92,7 +93,7 @@ export default function PasswordPage() {
     try {
       await API.post("/auth/setlocalpassword", {
         email,
-        code, // El código se vuelve a comprobar en la API antes de cambiar la contraseña
+        code, // La API revisa el código otra vez antes de cambiar la contraseña
         newPassword: password1,
       });
       openSnack("¡Contraseña cambiada con éxito!", "success");

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infraestructura.Repositorios
 {
+    // Guarda los cambios de varios repositorios juntos
     public class UnidadDeTrabajo : IUnidadDeTrabajo
     {
         private readonly AppDbContext _db;

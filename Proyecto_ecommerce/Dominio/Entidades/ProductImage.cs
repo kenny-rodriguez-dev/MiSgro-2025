@@ -1,5 +1,6 @@
 ﻿namespace Dominio.Entidades
 {
+    // Imagen extra de un producto
     public class ProductImage
     {
         public int Id { get; set; }

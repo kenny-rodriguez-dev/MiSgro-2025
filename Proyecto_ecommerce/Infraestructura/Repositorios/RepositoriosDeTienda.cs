@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infraestructura.Repositorios
 {
+    // Consultas de las opiniones
     public class RepositorioOpiniones : IRepositorioOpiniones
     {
         private readonly AppDbContext _db;
@@ -37,6 +38,7 @@ namespace Infraestructura.Repositorios
         public void Quitar(Review opinion) => _db.Reviews.Remove(opinion);
     }
 
+    // Consultas de los cupones
     public class RepositorioCupones : IRepositorioCupones
     {
         private readonly AppDbContext _db;
@@ -56,6 +58,7 @@ namespace Infraestructura.Repositorios
         public void Quitar(Coupon cupon) => _db.Coupons.Remove(cupon);
     }
 
+    // Consultas de los ajustes y de los impuestos extra
     public class RepositorioAjustes : IRepositorioAjustes
     {
         private readonly AppDbContext _db;

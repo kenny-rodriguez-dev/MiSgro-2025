@@ -5,6 +5,7 @@ import API from "../services/api";
 
 export const CartContext = createContext();
 
+// Guarda el carrito y lo comparte con toda la tienda
 export const CartProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
   const [cartItems, setCartItems] = useState([]);
@@ -17,6 +18,7 @@ export const CartProvider = ({ children }) => {
     }
   }, [user]);
 
+  // Trae el carrito de la base de datos
   const fetchCartFromDB = async (userId) => {
     try {
       const res = await API.get(`/cart?userId=${userId}`);
@@ -36,22 +38,22 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  // Agrega un producto
   const addToCart = async (product, quantity = 1) => {
     if (!user) {
-        // La lógica del interceptor y el modal global se encargará si hay token expirado.
-        // Si no hay usuario en absoluto, no hacemos nada silenciosamente.
-        // El UI debe prevenir que se llame a esta función si no hay usuario.
+        // Sin una sesión iniciada no hace nada
         return;
     }
     try {
       await API.post(`/cart?userId=${user.id}&productId=${product.id}&qty=${quantity}`);
       await fetchCartFromDB(user.id);
     } catch (error) {
-      // El interceptor maneja el 401. Para otros errores, se loguea en la consola.
+      // Si la sesión venció, el aviso sale solo
       console.error("Error al agregar al carrito:", error);
     }
   };
 
+  // Cambia la cantidad
   const updateCartQuantity = async (id, newQuantity) => {
     if (!user) return;
     try {
@@ -62,6 +64,7 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  // Quita un producto
   const removeFromCart = async (id) => {
     if (!user) return;
     try {
@@ -72,6 +75,7 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  // Vacía el carrito
   const clearCart = () => {
     setCartItems([]);
   };

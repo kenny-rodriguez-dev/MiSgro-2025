@@ -6,6 +6,7 @@ using Dominio.Entidades;
 
 namespace Proyecto_ecommerce.Pruebas
 {
+    // Pruebas de las compras y de los pedidos
     [Collection("Tienda")]
     public class PedidosPruebas
     {

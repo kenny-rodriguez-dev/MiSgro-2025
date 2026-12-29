@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Dominio.Entidades
 {
+    // Código para cambiar la contraseña
     public class PasswordResetCode
     {
         [Key]
@@ -9,7 +10,7 @@ namespace Dominio.Entidades
         public string Code { get; set; } = null!;
         public DateTime ExpiresAt { get; set; }
         public int AttemptCount { get; set; }
-        public DateTime? BlockedUntil { get; set; } // Nullable para indicar que no está bloqueado
+        public DateTime? BlockedUntil { get; set; } // null si no está bloqueado
 
         private const int MaximoIntentos = 5;
         private const int MinutosDeBloqueo = 2;

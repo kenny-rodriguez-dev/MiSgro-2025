@@ -1,5 +1,6 @@
 ﻿namespace Dominio.Entidades
 {
+    // Producto en el carrito
     public class CartItem
     {
         public int UserId { get; set; }

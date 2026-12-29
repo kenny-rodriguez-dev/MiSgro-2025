@@ -14,6 +14,7 @@ import {
   Alert,
 } from "@mui/material";
 
+// Cambiar la contraseña
 export default function ChangePasswordPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();

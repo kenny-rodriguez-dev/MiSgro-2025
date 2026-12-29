@@ -1,6 +1,7 @@
 ﻿namespace Dominio.Entidades
 {
 
+    // Datos de quien compró
     public class OrderClient
     {
         public int Id { get; set; }

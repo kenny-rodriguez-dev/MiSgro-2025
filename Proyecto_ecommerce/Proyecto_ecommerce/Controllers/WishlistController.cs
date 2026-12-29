@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Proyecto_ecommerce.Controllers
 {
+    // Favoritos
     [Authorize]
     public class WishlistController : ControladorBase
     {

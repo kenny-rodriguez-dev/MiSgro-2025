@@ -5,7 +5,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import API from "../../../services/api";
 
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -27,9 +27,9 @@ import {
   DialogActions,
 } from "@mui/material";
 
-/* Breadcrumb */
 import Breadcrumb from "../../../components/Breadcrumb";
 
+// Impuestos extra que se suman a la compra
 export default function ExtraTaxesPage() {
   const { user, loadingAuth } = useContext(AuthContext);
   const router = useRouter();
@@ -50,7 +50,7 @@ export default function ExtraTaxesPage() {
     isActive: false,
   });
 
-  // Snackbar de mensajes
+  // Mensajes
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMsg, setSnackMsg] = useState("");
   const [snackType, setSnackType] = useState("info");
@@ -61,7 +61,7 @@ export default function ExtraTaxesPage() {
   };
   const closeSnack = () => setSnackOpen(false);
 
-  // Dialog para confirmación de eliminación
+  // Ventana para confirmar antes de borrar
   const [openDialog, setOpenDialog] = useState(false);
   const [dialogData, setDialogData] = useState(null);
   const handleOpenDialog = (obj) => {
@@ -94,6 +94,7 @@ export default function ExtraTaxesPage() {
     }
   }, [loadingAuth, user, router]);
 
+  // Trae los impuestos
   const loadExtraTaxes = async () => {
     try {
       const res = await API.get("/extrataxes");
@@ -103,9 +104,8 @@ export default function ExtraTaxesPage() {
     }
   };
 
-  // Helpers para validaciones
+  // El nombre puede tener hasta 5 palabras y 22 letras
   const limitName = (raw) => {
-    // Máx 5 palabras, 22 chars
     let val = raw;
     if (val.length > 22) {
       val = val.slice(0, 22);
@@ -117,10 +117,9 @@ export default function ExtraTaxesPage() {
     return val;
   };
 
+  // El valor solo acepta números: hasta 100 si es porcentaje y hasta 1000 si es un monto
   const limitValue = (raw, isPct) => {
-    // isPct => 0..100 (3 dígitos)
-    // else => 0..1000 (4 dígitos)
-    let val = raw.replace(/\D/g, ""); // solo dígitos
+    let val = raw.replace(/\D/g, "");
     if (isPct) {
       if (val.length > 3) {
         val = val.slice(0, 3);
@@ -140,7 +139,7 @@ export default function ExtraTaxesPage() {
 
   // Crear
   const handleCreate = async () => {
-    // Límite 8
+    // Se permiten 8 como máximo
     if (extraTaxes.length >= 8) {
       openSnack("Se alcanzó el límite máximo (8) de impuestos extra", "error");
       return;
@@ -203,7 +202,7 @@ export default function ExtraTaxesPage() {
         ]}
       />
 
-      {/* Botón Volver a la derecha */}
+      {/* Botón Volver */}
       <div className="mb-4 flex justify-end">
         <Button variant="outlined" color="secondary" onClick={() => router.push("/admin")}>
           Volver
@@ -248,7 +247,7 @@ export default function ExtraTaxesPage() {
                   })
                 }
                 sx={{ width: "100px" }}
-                inputProps={{ min: 0 }} // Evita que con flecha abajo se vaya a negativo
+                inputProps={{ min: 0 }} // Evita que la flecha hacia abajo ponga un número negativo
               />
               <FormControlLabel
                 label="Activo"

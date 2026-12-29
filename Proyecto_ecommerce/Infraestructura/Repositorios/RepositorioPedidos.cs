@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infraestructura.Repositorios
 {
+    // Consultas de los pedidos
     public class RepositorioPedidos : IRepositorioPedidos
     {
         private readonly AppDbContext _db;
@@ -66,6 +67,7 @@ namespace Infraestructura.Repositorios
             _db.OrderItems.AnyAsync(i => i.ProductId == productoId && i.Order.UserId == userId && i.Order.Status != EstadoPedido.Cancelado);
     }
 
+    // Consultas del carrito y de los favoritos
     public class RepositorioCarrito : IRepositorioCarrito
     {
         private readonly AppDbContext _db;

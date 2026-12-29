@@ -68,6 +68,7 @@ namespace Aplicacion.CasosDeUso
             return true;
         }
 
+        // Revisa el código que llegó al correo y activa la cuenta
         public async Task ConfirmarCorreoAsync(ConfirmEmailRequest datos)
         {
             var usuario = await _usuarios.PorCorreoAsync(datos.Email.Trim());
@@ -159,6 +160,7 @@ namespace Aplicacion.CasosDeUso
             return Sesion(usuario);
         }
 
+        // Rol que tiene la persona en este momento
         public async Task<string?> RolVigenteAsync(int userId)
         {
             var usuario = await _usuarios.ObtenerAsync(userId);
@@ -193,6 +195,7 @@ namespace Aplicacion.CasosDeUso
             await _correo.SendEmailAsync(correo, "Código para cambiar contraseña", PlantillasCorreo.CodigoContrasena(codigo.Code));
         }
 
+        // Revisa el código para cambiar la contraseña
         public async Task VerificarCodigoDeContrasenaAsync(VerifyCodeRequest datos)
         {
             if (string.IsNullOrEmpty(datos.Email) || string.IsNullOrEmpty(datos.Code)) throw new ReglaDeNegocioException("Datos inválidos.");
@@ -210,6 +213,7 @@ namespace Aplicacion.CasosDeUso
                 : $"Código incorrecto. Intentos restantes: {guardado.IntentosRestantes}");
         }
 
+        // Cambia la contraseña con el código
         public async Task CambiarContrasenaConCodigoAsync(SetPasswordRequest datos)
         {
             if (string.IsNullOrEmpty(datos.Email) || string.IsNullOrEmpty(datos.NewPassword))
@@ -243,6 +247,7 @@ namespace Aplicacion.CasosDeUso
                 "Tu contraseña ha sido cambiada con éxito usando el código de verificación. Si no fuiste tú, ponte en contacto con soporte."));
         }
 
+        // Cambia la contraseña desde la cuenta, con la contraseña actual
         public async Task CambiarContrasenaAsync(ChangePasswordRequest datos)
         {
             if (string.IsNullOrEmpty(datos.OldPassword) || string.IsNullOrEmpty(datos.NewPassword) || string.IsNullOrEmpty(datos.ConfirmPassword))
@@ -264,6 +269,7 @@ namespace Aplicacion.CasosDeUso
                 "Has cambiado tu contraseña exitosamente desde la configuración de tu cuenta. Si no fuiste tú, contáctanos de inmediato."));
         }
 
+        // Avisa si está bloqueado por muchos intentos
         private static void RevisarBloqueo(PasswordResetCode codigo)
         {
             var ahora = DateTime.UtcNow;
@@ -271,6 +277,7 @@ namespace Aplicacion.CasosDeUso
                 throw new ReglaDeNegocioException($"Demasiados intentos. Intenta de nuevo en {Math.Ceiling((codigo.BlockedUntil!.Value - ahora).TotalSeconds)} segundos.");
         }
 
+        // Avisa si el código ya venció
         private async Task RevisarVencimientoAsync(PasswordResetCode codigo)
         {
             if (!codigo.Vencio(DateTime.UtcNow)) return;

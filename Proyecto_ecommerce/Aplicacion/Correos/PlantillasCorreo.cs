@@ -27,6 +27,7 @@ namespace Aplicacion.Correos
 </body>
 </html>";
 
+        // Cada método arma un correo distinto
         public static string Bienvenida(string nombre) => Marco("Bienvenido a MiSgro",
             $"<p>Hola <strong>{Html(nombre)}</strong>, gracias por registrarte.</p><p>Tu cuenta ya está lista para comprar.</p>");
 
@@ -79,9 +80,11 @@ namespace Aplicacion.Correos
 {datos}{entrega}");
         }
 
+        // Una fila del resumen
         private static string Fila(string titulo, decimal monto) =>
             $"<tr><td colspan='3' style='padding:4px 8px;text-align:right;'>{Html(titulo)}</td><td style='padding:4px 8px;text-align:right;'>{(monto < 0 ? "-" : "")}${Math.Abs(monto):F2}</td></tr>";
 
+        // Imagen del producto
         private static string Imagen(LineaDeCompra linea, string urlApi)
         {
             if (string.IsNullOrEmpty(linea.Imagen)) return "";

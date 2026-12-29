@@ -44,6 +44,7 @@ export default function CouponsPage() {
     setError("");
   };
 
+  // Crea el cupón, o lo edita si ya existía
   const guardar = async (e) => {
     e.preventDefault();
     setError("");
@@ -67,6 +68,7 @@ export default function CouponsPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // Apaga o enciende un cupón
   const cambiarEstado = async (c) => {
     try {
       await API.put(`/coupons/${c.id}`, paraEnviar({ ...c, expiresAt: c.expiresAt && `${c.expiresAt}Z`, isActive: !c.isActive }));

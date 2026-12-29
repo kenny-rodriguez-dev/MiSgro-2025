@@ -7,7 +7,7 @@ import { dinero } from "../../../utils/precio";
 import { mensajeDeError } from "../../../utils/errores";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-/* MUI */
+// Componentes de Material UI
 import {
   Card,
   CardContent,
@@ -29,9 +29,9 @@ import {
   Box,
 } from "@mui/material";
 import { ArrowLeft, ArrowRight } from "@mui/icons-material";
-/* Breadcrumb */
 import Breadcrumb from "../../../components/Breadcrumb";
 
+// Pedidos de la tienda: buscar, enviar y cancelar
 export default function OrdersAdminPage() {
   const { user } = useContext(AuthContext);
   const router = useRouter();
@@ -39,13 +39,13 @@ export default function OrdersAdminPage() {
   const isAdmin = user && user.role === "Admin";
   const [allOrders, setAllOrders] = useState([]);
   const [loading, setLoading] = useState(false);
-  /* FILTROS Y ORDEN */
+  // Búsqueda y orden
   const [searchTerm, setSearchTerm] = useState("");
   const [sortMethod, setSortMethod] = useState("dateDesc");
-  /* PAGINACIÓN */
+  // Páginas
   const pageSize = 5;
   const [currentPage, setCurrentPage] = useState(1);
-  /* TOAST */
+  // Mensajes
   const [toastMsg, setToastMsg] = useState("");
   const [toastType, setToastType] = useState("info");
   const [snackOpen, setSnackOpen] = useState(false);
@@ -55,12 +55,12 @@ export default function OrdersAdminPage() {
     setSnackOpen(true);
   };
   const handleCloseSnack = () => setSnackOpen(false);
-  // Modal "Enviar"
+  // Ventana para enviar un pedido
   const [showSendModal, setShowSendModal] = useState(false);
   const [sendOrderId, setSendOrderId] = useState(null);
   const [estimatedDate, setEstimatedDate] = useState("");
   const [minDate, setMinDate] = useState("");
-  // Modal "Cancelar"
+  // Ventana para cancelar un pedido
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelOrderId, setCancelOrderId] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
@@ -68,7 +68,7 @@ export default function OrdersAdminPage() {
     if (isSupervisor || isAdmin) {
       fetchOrders();
     }
-    // Fecha mínima = hoy
+    // La fecha de llegada no puede ser anterior a hoy
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     const localIso = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
@@ -76,6 +76,7 @@ export default function OrdersAdminPage() {
       .split("T")[0];
     setMinDate(localIso);
   }, [isSupervisor, isAdmin]);
+  // Trae los pedidos
   const fetchOrders = async () => {
     setLoading(true);
     try {
@@ -86,11 +87,11 @@ export default function OrdersAdminPage() {
     }
     setLoading(false);
   };
-  /* TRANSFORMACIÓN: Filtro + Orden */
+  // Busca y ordena la lista
   const [filteredOrders, setFilteredOrders] = useState([]);
   useEffect(() => {
     let temp = [...allOrders];
-    // 1) Filtro por searchTerm => coincide con ID o userId
+    // Busca por número de pedido o de usuario
     const term = searchTerm.trim().toLowerCase();
     if (term) {
       temp = temp.filter((o) => {
@@ -98,7 +99,7 @@ export default function OrdersAdminPage() {
         return str.includes(term);
       });
     }
-    // 2) Orden
+    // Ordena
     switch (sortMethod) {
       case "dateAsc":
         temp.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
@@ -113,13 +114,13 @@ export default function OrdersAdminPage() {
         temp.sort((a, b) => b.totalAmount - a.totalAmount);
         break;
       default:
-        // Mantiene dateDesc por defecto
+        // Si no se elige nada, muestra primero los más nuevos
         break;
     }
     setFilteredOrders(temp);
-    setCurrentPage(1); // Volver a página 1 si se cambia búsqueda/orden
+    setCurrentPage(1); // Al buscar u ordenar vuelve a la página 1
   }, [allOrders, searchTerm, sortMethod]);
-  /* Paginación */
+  // Pedidos de la página actual
   const totalPages = Math.ceil(filteredOrders.length / pageSize);
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = startIndex + pageSize;
@@ -131,10 +132,9 @@ export default function OrdersAdminPage() {
     if (currentPage < totalPages) setCurrentPage(currentPage + 1);
   };
   const handleBack = () => {
-    // Botón Volver => Inicio
     router.push("/");
   };
-  /* Modales "Enviar" y "Cancelar" */
+  // Ventanas para enviar y cancelar
   const handleSendClick = (orderId) => {
     setSendOrderId(orderId);
     setEstimatedDate("");
@@ -181,6 +181,7 @@ export default function OrdersAdminPage() {
       showToast(mensajeDeError(error, "Error al cancelar el pedido."), "error");
     }
   };
+  // Color de cada estado
   const getStatusColor = (status) => {
     switch (status) {
       case "Pendiente":
@@ -198,7 +199,7 @@ export default function OrdersAdminPage() {
   }
   return (
     <div className="max-w-6xl mx-auto p-4">
-      {/* Breadcrumb: “Inicio > Pedidos” (ambos apuntan a "/") */}
+      {/* Ruta: Inicio / Pedidos */}
       <Breadcrumb
         items={[
           { label: "Inicio", href: "/" },
@@ -215,7 +216,7 @@ export default function OrdersAdminPage() {
               Volver
             </Button>
           </div>
-          {/* Barra de Búsqueda y Orden */}
+          {/* Búsqueda y orden */}
           <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <TextField
               label="Buscar pedido (por ID o userId)"
@@ -243,7 +244,7 @@ export default function OrdersAdminPage() {
             <p>No se encontraron pedidos.</p>
           ) : (
             <>
-              {/* VISTA DE TABLA PARA ESCRITORIO */}
+              {/* Tabla para la computadora */}
               <div className="hidden md:block overflow-x-auto">
                 <Table className="w-full border-collapse text-sm">
                   <TableHead className="bg-gray-200">
@@ -324,7 +325,7 @@ export default function OrdersAdminPage() {
                 </Table>
               </div>
 
-              {/* VISTA DE TARJETAS PARA MÓVIL */}
+              {/* Tarjetas para el celular */}
               <div className="block md:hidden space-y-4">
                 {paginatedData.map((o) => {
                   const localDate = fechaCorta(o);
@@ -366,7 +367,7 @@ export default function OrdersAdminPage() {
                 })}
               </div>
 
-              {/* Paginación */}
+              {/* Páginas */}
               <div className="flex justify-end items-center gap-2 mt-3">
                 <IconButton
                   onClick={handlePrevPage}
@@ -390,7 +391,7 @@ export default function OrdersAdminPage() {
           )}
         </CardContent>
       </Card>
-      {/* Modal Enviar */}
+      {/* Ventana para enviar */}
       {showSendModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-4 rounded shadow-md w-80">
@@ -425,7 +426,7 @@ export default function OrdersAdminPage() {
           </div>
         </div>
       )}
-      {/* Modal Cancelar */}
+      {/* Ventana para cancelar */}
       {showCancelModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-4 rounded shadow-md w-80">
@@ -462,7 +463,7 @@ export default function OrdersAdminPage() {
           </div>
         </div>
       )}
-      {/* Snackbar */}
+      {/* Mensajes */}
       <Snackbar
         open={snackOpen}
         autoHideDuration={3000}
